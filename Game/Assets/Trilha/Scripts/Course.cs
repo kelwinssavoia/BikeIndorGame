@@ -10,7 +10,7 @@ namespace Trilha
         Ramp,
         Bend,
         Hill,
-        Jaguar, Snake, Deer, Bird, Hive, WildlifeArea
+        Jaguar, Snake, Deer, Bird, Hive
     }
 
     // A jaguar encounter reserves two slots for an uninterrupted sprint.
@@ -44,8 +44,7 @@ namespace Trilha
             Slalom = slalom;
         }
 
-        public bool WildlifeZone => Kind >= Challenge.Snake;
-        public bool HasWildlife => WildlifeZone && Kind != Challenge.WildlifeArea;
+        public bool WildlifeZone => Kind == Challenge.Jaguar || Kind == Challenge.Hive;
         public float TreeStation => Exit - 7;
         public const float TreeRootOffset = 4.15f;
         public int AnimalLane => (int)((variation >> 4) % 3) - 1;
@@ -93,7 +92,7 @@ namespace Trilha
 
     public sealed class Course
     {
-        public const int Length = 64, RecordSeed = 27183, Version = 7;
+        public const int Length = 64, RecordSeed = 27183, Version = 8;
         public const float Lane = 2.25f;
         public readonly int Seed, FirstRegion, Spacing;
         readonly int difficulty;
@@ -130,18 +129,26 @@ namespace Trilha
                 return new Section(index, Challenge.Jaguar, 0, index * Spacing + 4, (index + 2) * Spacing - 3, variation);
 
             int order = slot > chase ? slot - 2 : slot;
-            // Present the side climb early, then vary the order in each seeded block.
-            int rotation = block == 0 && Seed == RecordSeed ? 0 : (int)(Hash(block, 8) % 6);
-            int step = (Hash(block, 9) & 1) == 0 || block == 0 ? 1 : 5;
-            // Mix signed wildlife areas among manoeuvres after the opening tutorial.
-            int draw = block == 0 && Seed == RecordSeed ? order : (order*3+(int)(Hash(block,81)%10))%10;
-            var kind = draw < 6 ? Opening[(rotation+step*draw)%6] : Fauna[Hash(index,83)%Fauna.Length];
+            // One hive per pair of blocks. Two ordinary manoeuvres separate it from the den.
+            int pair=Mathf.FloorToInt(block/2f);
+            bool hasHive=block==pair*2+(pair==0 ? 0 : (int)(Hash(pair,83)%2));
+            int hiveSlot=block==0 ? 11 : 1+(int)(Hash(block,87)%2);
+            var kind=Challenge.Hive;
+            if(!hasHive || slot!=hiveSlot)
+            {
+                int count=hasHive ? 9 : 10;
+                if(hasHive && slot>hiveSlot) order--;
+                bool tutorial=block==0 && Seed==RecordSeed;
+                int offset=tutorial ? 0 : (int)(Hash(block,8)%count);
+                int step=tutorial || (Hash(block,9)&1)==0 ? 1 : 7;
+                kind=Manoeuvres[(offset+step*order)%count];
+            }
             if (kind == Challenge.Hill) safe = (variation & 1) == 0 ? 0 : 2;
             bool twoBlocked = kind == Challenge.Hill || index == 0 || Hash(index, 1) % 5 < Mathf.Min(5, 2 + index / 5);
             int mask = twoBlocked ? 7 ^ (1 << safe) : 1 << ((safe + 1) % 3);
             float gate = index * Spacing + 12 + 2 * (Hash(index, 7) % 4);
             float end = kind == Challenge.Bend ? 9 : kind == Challenge.Footbridge ? 3 : kind == Challenge.Ramp ? 5 : kind == Challenge.Hill || kind == Challenge.Holes ? 12 : 1;
-            if (kind >= Challenge.Snake)
+            if (kind == Challenge.Hive)
             {
                 gate=index*Spacing+11+Hash(index,87)%((uint)Spacing-18);
                 end=3;
@@ -163,8 +170,57 @@ namespace Trilha
             return new Section(index, kind, mask, gate, gate + end, variation, tier, slalom);
         }
 
-        static readonly Challenge[] Fauna = { Challenge.Snake, Challenge.Deer, Challenge.Bird, Challenge.Hive, Challenge.WildlifeArea };
-        static readonly Challenge[] Opening = { Challenge.Holes, Challenge.Hill, Challenge.Log, Challenge.Footbridge, Challenge.Ramp, Challenge.Bend };
+        static readonly Challenge[] Manoeuvres = { Challenge.Holes, Challenge.Hill, Challenge.Log, Challenge.Footbridge,
+            Challenge.Ramp, Challenge.Bend, Challenge.Holes, Challenge.Footbridge, Challenge.Holes, Challenge.Log };
+
+        struct CrossingCache
+        {
+            public bool Valid;
+            public int Block;
+            public Section? Encounter;
+        }
+        readonly CrossingCache[] crossings=new CrossingCache[4];
+
+        public Section? TrailAnimal(int block)
+        {
+            if(block<0) return null;
+            ref var cached=ref crossings[block%crossings.Length];
+            if(!cached.Valid || cached.Block!=block)
+                cached=new CrossingCache { Valid=true, Block=block, Encounter=ChooseCrossing(block) };
+            return cached.Encounter;
+        }
+
+        Section? ChooseCrossing(int block)
+        {
+            int start=(int)(Hash(block,117)%9);
+            for(int i=0;i<9;i++)
+            {
+                int index=block*12+2+(start+i*5)%9;
+                var previous=At(index-1);
+                var next=At(index);
+                if(previous.WildlifeZone || next.WildlifeZone || At(index-2).WildlifeZone || At(index+1).WildlifeZone)
+                    continue;
+                // Keep takeoffs, landings and braking approaches free of crossings.
+                if(previous.Kind==Challenge.Ramp || next.Kind==Challenge.Ramp || next.Kind==Challenge.Bend) continue;
+                float first=previous.Exit+12;
+                float last=next.Gate-(next.Kind==Challenge.Hill ? 9 : 0)-15;
+                var earlier=At(index-3);
+                var later=At(index+2);
+                if(earlier.WildlifeZone) first=Mathf.Max(first,earlier.Exit+2*Spacing);
+                if(later.WildlifeZone) last=Mathf.Min(last,later.Gate-2*Spacing);
+                if(last<first) continue;
+                float station=Mathf.Lerp(first,last,(Hash(index,119)%1001)/1000f);
+                int group=block/3;
+                int direction=(Hash(group,113)&1)==0 ? 1 : 2;
+                int speciesDraw=((int)(Hash(group,121)%3)+direction*(block%3))%3;
+                var species=(Challenge)((int)Challenge.Snake+speciesDraw);
+                return new Section(index,species,0,station-1,station+1,Hash(index,123));
+            }
+            return null;
+        }
+
+        public Section? TrailAnimalNear(float distance) => TrailAnimal(Mathf.FloorToInt(distance/(12*Spacing)));
+
         public Section Here(float distance) => At(Mathf.FloorToInt(distance / Spacing));
         public Section Ahead(float distance)
         {

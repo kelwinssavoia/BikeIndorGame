@@ -24,6 +24,7 @@ namespace Trilha
         public string Reason { get; private set; } = "";
 
         public FallCause Fall { get; private set; }
+        public int FallBank { get; private set; }
         public float Distance, ActiveTime, Speed, Side, Height, Rhythm, LowTime, Countdown = 3, Grace;
         public int Lane, Cleared, Pauses;
         public bool Airborne => flightRemaining > 0;
@@ -43,6 +44,7 @@ namespace Trilha
 
         int announcedBend = -1;
         int crossingIndex = -1;
+        public int SkippedCrossing {get;private set;} = -1;
         float crossingStart, crossingStation, crossingRate;
 
         // A passing animal commits to its trajectory even if the rider brakes or stops.
@@ -54,7 +56,8 @@ namespace Trilha
         void StartCrossing(Section section)
         {
             if(section.Kind!=Challenge.Deer && section.Kind!=Challenge.Bird) return;
-            if(section.Index==crossingIndex || section.AnimalStation-Distance>Mathf.Clamp(Speed*1.35f,8,14)) return;
+            float gap=section.AnimalStation-Distance;
+            if(section.Index==crossingIndex || gap < -1 || gap>Mathf.Clamp(Speed*1.35f,9,22)) return;
             crossingIndex=section.Index;
             crossingStart=ActiveTime;
             crossingStation=Distance;
@@ -268,8 +271,9 @@ namespace Trilha
             Reason = "";
         }
 
-        void Crash(FallCause cause, string reason)
+        void Crash(FallCause cause, string reason, int? bank=null)
         {
+            FallBank=bank ?? (cause==FallCause.Jaguar || cause==FallCause.Tree ? ChaseSection.AmbushBank : Course.Here(Distance).AmbushBank);
             Fall = cause;
             End(reason);
         }
@@ -297,6 +301,31 @@ namespace Trilha
             flightDuration = flightRemaining = duration;
             rampHeight = height;
             launchSpeed = Speed;
+        }
+
+        void AnimalContact(Section s)
+        {
+            if (Mathf.Abs(Distance-s.AnimalStation) < .95f &&
+                Mathf.Abs(Side-s.AnimalSide(AnimalPhaseDistance(s))) < (s.Kind == Challenge.Deer ? 1.24f : s.Kind == Challenge.Bird ? 1.02f : .82f))
+            {
+                switch (s.Kind)
+                {
+                    case Challenge.Snake:
+                        if (Height < .32f) Crash(FallCause.Snake,"O ciclista perdeu o equilíbrio ao encontrar a cobra.",s.AmbushBank);
+                        break;
+                    case Challenge.Deer:
+                        Crash(FallCause.Deer,"O veado cruzou a frente da bicicleta.",s.AmbushBank);
+                        break;
+                    case Challenge.Bird:
+                        float birdBase=s.AnimalHeight(AnimalPhaseDistance(s));
+                        if (birdBase<Height+(Duck ? 1.4f : 1.92f) && birdBase+.48f>Height+.10f)
+                            Crash(FallCause.Bird,"Uma arara atingiu o ciclista em voo rasante.",s.AmbushBank);
+                        break;
+                    case Challenge.Hive:
+                        if (Height < 1.9f) DisturbHive(s);
+                        break;
+                }
+            }
         }
 
         public void Tick(float dt, float rhythm, bool duck, float brake)
@@ -327,7 +356,15 @@ namespace Trilha
             float cruise = SpeedFor(Rhythm);
             float brakingTarget = approachingTurn ? Mathf.Min(cruise, BendLimit - .22f) : 0;
             var upcoming = Course.Ahead(Distance);
-            StartCrossing(upcoming);
+            var trailAnimal=Course.TrailAnimalNear(Distance);
+            if(trailAnimal.HasValue)
+            {
+                var animal=trailAnimal.Value;
+                if((Swarmed || Chased) && Mathf.Abs(animal.AnimalStation-Distance)<62)
+                    SkippedCrossing=animal.Index;
+                if(animal.Index==SkippedCrossing) trailAnimal=null;
+                else StartCrossing(animal);
+            }
             if (approachingTurn && upcoming.Kind == Challenge.Ramp && Distance < upcoming.Gate)
                 brakingTarget = Mathf.Min(cruise, Mathf.Max(brakingTarget, upcoming.RampSpeed + .12f));
             float goalSpeed = Mathf.Lerp(cruise, brakingTarget, Mathf.SmoothStep(0, 1, BrakePressure / (approachingTurn ? .60f : 1f)));
@@ -369,31 +406,8 @@ namespace Trilha
                         if (Distance < s.Gate + 8 && Mathf.Abs(Side - s.SafeLane * Course.Lane) > .99f)
                             Crash(FallCause.Rocks,"A bicicleta atingiu o deslizamento.");
                         break;
-                    case Challenge.Snake:
-                    case Challenge.Deer:
-                    case Challenge.Bird:
                     case Challenge.Hive:
-                        if (Mathf.Abs(Distance-s.AnimalStation) < .95f &&
-                            Mathf.Abs(Side-s.AnimalSide(AnimalPhaseDistance(s))) < (s.Kind == Challenge.Deer ? 1.24f : s.Kind == Challenge.Bird ? 1.02f : .82f))
-                        {
-                            switch (s.Kind)
-                            {
-                                case Challenge.Snake:
-                                    if (Height < .32f) Crash(FallCause.Snake,"O ciclista perdeu o equilíbrio ao encontrar a cobra.");
-                                    break;
-                                case Challenge.Deer:
-                                    Crash(FallCause.Deer,"O veado cruzou a frente da bicicleta.");
-                                    break;
-                                case Challenge.Bird:
-                                    float birdBase=s.AnimalHeight(AnimalPhaseDistance(s));
-                                    if (birdBase<Height+(Duck ? 1.4f : 1.92f) && birdBase+.48f>Height+.10f)
-                                        Crash(FallCause.Bird,"Uma arara atingiu o ciclista em voo rasante.");
-                                    break;
-                                case Challenge.Hive:
-                                    if (Height < 1.9f) DisturbHive(s);
-                                    break;
-                            }
-                        }
+                        AnimalContact(s);
                         break;
                     case Challenge.Jaguar:
                         StartPursuit(s);
@@ -429,7 +443,7 @@ namespace Trilha
                 if (Distance > s.Exit)
                 {
                     lastCleared = s.Index;
-                    if (s.Kind != Challenge.Jaguar && s.Kind != Challenge.WildlifeArea) Cleared++;
+                    if (s.Kind != Challenge.Jaguar) Cleared++;
                     if (s.Kind == Challenge.Bend)
                     {
                         Grace = 2;
@@ -438,6 +452,11 @@ namespace Trilha
                 }
             }
 
+            if(trailAnimal.HasValue)
+            {
+                AnimalContact(trailAnimal.Value);
+                if(State==Stage.Finished) return;
+            }
             AdvancePursuit(dt);
             AdvanceSwarm(dt);
             if (State == Stage.Finished) return;
@@ -463,7 +482,9 @@ namespace Trilha
                 LowTime = stable = 0;
             }
 
-            if (Distance >= NextRest && !Airborne && Grace == 0 && Distance > s.Exit && !Chased && !Swarmed && Course.Ahead(Distance).Gate - Distance > 10 && !BendZone)
+            float crossingGap=trailAnimal.HasValue ? trailAnimal.Value.AnimalStation-Distance : float.PositiveInfinity;
+            bool crossingNearby=crossingGap >= -2 && crossingGap <= Mathf.Clamp(Speed*1.35f,10,22);
+            if (Distance >= NextRest && !crossingNearby && !Airborne && Grace == 0 && Distance > s.Exit && !Chased && !Swarmed && Course.Ahead(Distance).Gate - Distance > 10 && !BendZone)
             {
                 NextRest += 5120;
                 Hold(true, "Intervalo programado. Retome quando quiser.");

@@ -181,8 +181,8 @@ namespace Trilha
             }
             var song=songs[selectedSong];
             int ready=songs.Count(s=>s.Configured);
-            Txt(x,y+209,695,30,P.sequence ? $"{ready} faixas em ordem · Acelera e desacelera entre 55 e 80 RPM." :
-                "A mesma faixa acelera de 55 a 80 RPM e continua no teto.",19,Mint);
+            Txt(x,y+209,695,30,P.sequence ? $"{ready} faixas · A meta sobe e desce entre 55 e 80 RPM." :
+                "A meta sobe de 55 a 80 RPM. A música acompanha você.",19,Mint);
             if(song.FilePath!=null)
             {
                 Txt(x,y+252,125,34,"BPM original",16,Sub);
@@ -198,7 +198,7 @@ namespace Trilha
                 }
                 if(listening && Btn(x+240,y+297,241,39,"Marcar batida")) TapBeat();
             }
-            else Txt(x,y+252,686,34,"Faixa incluída no jogo.",19,Sub);
+            else Txt(x,y+252,686,34,$"{song.Timing.bpm:0} BPM originais   ·   Faixa calibrada",19,Sub);
 
             Txt(x,y+348,695,32,"Adicionar músicas",24,Cream,true);
             Txt(x,y+384,697,29,"Copie MP3, OGG ou WAV para a pasta e atualize a lista.",18,Sub);
@@ -222,12 +222,6 @@ namespace Trilha
             int request=++musicRequest;
             loadingMusic=true;
             var selection=P.sequence ? songs.Where(s=>s.Configured).ToArray() : new[]{songs[selectedSong]};
-            if(!P.sequence && selection[0].Key=="boulevard")
-            {
-                loadingMusic=false;
-                BeginNeon();
-                yield break;
-            }
             var prepared=new NeonSet(P.sequence);
             try
             {

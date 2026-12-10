@@ -170,7 +170,14 @@ namespace Trilha
                 if(active)
                     for(int j=Mathf.Max(0,slot-1);j<=slot+2;j++)
                     {
-                        var s=course.At(j);
+                        Section s;
+                        if(kind==Challenge.Hive) s=course.At(j);
+                        else
+                        {
+                            var crossing=course.TrailAnimal(j/12);
+                            if(!crossing.HasValue || crossing.Value.Index!=j || j==ride.SkippedCrossing) continue;
+                            s=crossing.Value;
+                        }
                         if(s.Kind!=kind || s.AnimalStation-d < -17 || s.AnimalStation-d>62) continue;
                         if(visibleCount==pool.Count) pool.Add(new Animal(pool[0]));
                         var animal=pool[visibleCount++];

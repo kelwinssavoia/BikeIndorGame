@@ -472,7 +472,7 @@ namespace Trilha
 
         float SignStation(Section section)
         {
-            if(section.WildlifeZone) return Mathf.Max(3, course.Spacing*section.Index+1);
+            if(section.Kind==Challenge.Hive) return Mathf.Max(3, course.Spacing*section.Index+1);
             float lead = section.Kind == Challenge.Bend ? 21 : section.Kind == Challenge.Ramp ? 16 : 12;
             return Mathf.Max(3, section.Gate - lead);
         }
@@ -490,12 +490,14 @@ namespace Trilha
                 case Challenge.Hill: return 7 + section.SafeLane;
                 case Challenge.Log: return 13;
                 case Challenge.Footbridge: return 14;
-                default: return 15;
+                default: return section.WildlifeZone ? 15 : -1;
             }
         }
 
         void TrailSign(Section section)
         {
+            int tile=SignTile(section);
+            if(tile<0) return;
             float station = SignStation(section);
             bool speedSign = section.Kind == Challenge.Ramp || section.Kind == Challenge.Bend;
             var post = P(station, 4.03f);
@@ -506,7 +508,7 @@ namespace Trilha
             var up = Vector3.up * size;
             g.Beam(post, origin + up*.86f, .082f, .067f, 0x816241, 7);
             var center = origin + face*.09f;
-            g.SignFace(center,right*size,up,SignTile(section));
+            g.SignFace(center,right*size,up,tile);
             if (!speedSign) return;
 
             // The posted limit is read from the same section as the takeoff or corner.

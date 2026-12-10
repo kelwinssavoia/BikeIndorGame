@@ -136,7 +136,7 @@ namespace Trilha
             g.Apply(mesh);
         }
 
-        public void Draw(NeonRun run, Camera camera)
+        public void Draw(NeonRun run, Camera camera, double beat)
         {
             double distance=run.Distance;
             float period=Count*Length;
@@ -150,7 +150,7 @@ namespace Trilha
                 cars[i].localPosition=new Vector3(outgoing?4.85f:-4.85f,.015f,z);
             }
             wheel.localRotation=Quaternion.Euler(0,0,(float)(run.Time*2%360));
-            Shader.SetGlobalFloat("_NeonBeat",1-(float)(run.Beat-System.Math.Floor(run.Beat)));
+            Shader.SetGlobalFloat("_NeonBeat",1-(float)(beat-System.Math.Floor(beat)));
             camera.fieldOfView=57+Mathf.Clamp((float)run.Speed*.65f,0,9);
             var eye=new Vector3(.66f,2.12f,-5.35f);
             camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(new Vector3(0,1.95f,10)-eye));

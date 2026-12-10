@@ -91,6 +91,12 @@ A partida offline percorreu 1.287,3 m em 1920 × 1080 no Apple M4, com 26 desafi
 
 No player do Mac, a verificação das treze causas de perda incluiu o impacto contra a árvore com a bicicleta e o ciclista articulado. O percurso foi gravado à velocidade normal com a câmera acompanhando a bicicleta e o retrovisor ativo. [Gravação da aproximação e da fuga](imagens/arvore-na-aproximacao.mp4)
 
+## Densidade do percurso e travessias sem placa
+
+A simulação completou 64,8 km em três sementes e três dificuldades, com 1.662 desafios concluídos. Em 48 blocos por combinação, foram conferidos a quantidade de buracos e passarelas, a frequência das colmeias, o espaço livre para as travessias, a separação entre encontros e a reprodução de cada sorteio pela semente. O teste exercita as colisões de cobra, veado e arara entre as manobras e verifica a direção do impacto.
+
+Nos primeiros 1.280 m do desafio de recorde, em Passeio, o gerador coloca oito setores de buracos, cinco passarelas e uma colmeia. A partida offline no Mac atravessou esses três encontros sem placa e completou 1.280,1 m com 29 desafios. O player registrou média de 59,2 FPS em 1920 × 1080 no Apple M4.
+
 ## Repetir no projeto
 
 Com o Unity aberto em `Game/`, execute na raiz do repositório:
@@ -116,7 +122,7 @@ O player escreve o resultado em `Builds/Verification/player-check.txt` e as capt
 
 ## Circuito Neon
 
-O teste `Game/Verification/NeonChecks.cs` percorre 240 alvos em seis níveis e continua no teto por várias repetições da música. Ele verifica a conversão entre tempo e batidas, os comprimentos dos dois arquivos de áudio, a pontuação por precisão, o bônus de objetivo e o encerramento após oito falhas. Também exercita a pedalada simulada, pacotes BIKE1 com dois pulsos por volta e a leitura do ranking após reabrir os dados locais.
+O teste `Game/Verification/NeonChecks.cs` verifica a rampa contínua, o teto, o retorno a 55 RPM na sequência, a resposta musical ao sensor, a pontuação por tempo e proximidade da meta, as 24 grades e a persistência do ranking.
 
 Com o Editor aberto, execute na raiz do repositório.
 
@@ -129,11 +135,11 @@ sandbox-exec -p '(version 1)(allow default)(deny network-outbound)' \
   -logFile "$PWD/Builds/Verification/neon-player.log"
 ```
 
-O player de verificação inicia pelo menu, ajusta a cadência pelo scroll, captura a partida e verifica o áudio, a pausa, a retomada, a passagem para o loop final, o ranking e o retorno à floresta. Usa perfis temporários. O resultado fica em `Builds/Verification/neon-check.txt`. A latência da TV, das caixas de som e do sensor montado na bicicleta precisa ser conferida no equipamento físico.
+O player de verificação inicia pelo menu, ajusta a cadência pelo scroll, captura a partida e verifica o BPM reproduzido a 42 e 72 RPM, a parada e retomada da música, a pausa da partida, a repetição da faixa, o ranking e o retorno à floresta. Usa perfis temporários. O resultado fica em `Builds/Verification/neon-check.txt`. A latência da TV, das caixas de som e do sensor montado na bicicleta precisa ser conferida no equipamento físico.
 
 ### Biblioteca de músicas
 
-O teste de regras também percorre 400 voltas na curva de andamento da sequência. Para verificar o player, prepare uma pasta temporária com um arquivo de cada formato (MP3, OGG Vorbis e WAV, nessa ordem alfabética). A verificação usa amostras de 4,55 s a 120 BPM com início configurado em 0,25 s. Depois de gerar o player de verificação, execute:
+O teste de regras percorre um ciclo completo na meta e com desvios de cadência. Para verificar o player, prepare uma pasta temporária com um arquivo de cada formato (MP3, OGG Vorbis e WAV, nessa ordem alfabética). A verificação usa amostras de 4,55 s a 120 BPM com início configurado em 0,25 s. Depois de gerar o player de verificação, execute:
 
 ```sh
 "Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -neonBiblioteca /caminho/para/amostras

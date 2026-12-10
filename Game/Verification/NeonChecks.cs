@@ -13,65 +13,62 @@ public static class NeonChecks
 
     public static string Main()
     {
-        var run=new NeonRun();
-        for(int i=0;i<240;i++)
+        var chart=NeonTempo.Sequence;
+        foreach(double t in new[]{0,50,100,150,200,300})
         {
-            double t=NeonRun.TimeAtBeat(i*2);
-            Require(Math.Abs(run.Tempo.BeatAt(t)-i*2)<1e-8,"Chart drift");
-            int bpm=run.Tempo.BpmAt(i*2);
-            run.Turn(t,bpm/2);
-            run.Turn(t+.001,bpm/2);
-            run.Advance(t+.60,bpm/2,false);
+            double expected=t==50 || t==150 ? 67.5 : t==100 || t==300 ? 80 : 55;
+            Require(Math.Abs(chart.TargetRpm(NeonRun.CountIn+t)-expected)<1e-8,"Curva da sequência");
         }
-        Require(run.Hits==240 && run.Goals==30 && run.BestCombo==240 && run.Level==5 && run.Score>24000,"Perfect run or cap");
-        var still=new NeonRun();
-        still.Advance(30,0,true);
-        Require(still.Finished && still.Score==0 && still.Distance==0 && still.Judged==8,"Idle rider");
-        var offBeat=new NeonRun();
-        for(int i=0;i<10;i++)
-        {
-            double t=NeonRun.TimeAtBeat(i*2);
-            offBeat.Turn(t+.49,55);
-            offBeat.Advance(t+.7,55,false);
-        }
-        Require(offBeat.Finished && offBeat.Score==0,"Phase must count");
-        var fast=new NeonRun();
-        for(int i=0;i<9;i++) fast.Turn(NeonRun.TimeAtBeat(i*2),150);
-        Require(fast.Finished && fast.Score==0,"Overspeed");
-        var sim=new NeonRun();
-        for(int i=1;i<=600;i++) sim.Advance(i/60.0,55,true);
-        Require(sim.Hits>=7 && sim.Distance>50,"Simulated turns");
-        // The stock firmware reports cumulative counts at 10 Hz. Feed two magnets
-        // per rotation through the same parser and calibration used in the player.
-        var sensor=new PulseStream();
-        var physical=new NeonRun();
-        physical.SyncSensor(sensor);
-        for(int sample=0;sample<180;sample++)
-        {
-            double sec=sample*.1;
-            int count=(int)(sec*110/60);
-            byte[] packet=System.Text.Encoding.ASCII.GetBytes($"BIKE1,{sample*100},{count},{(count>1?545455:0)},{(count>1?1:0)}\n");
-            sensor.Feed(packet,packet.Length,(float)sec);
-            physical.ReadTurns(sensor,2,sec);
-            physical.Advance(sec,sensor.PerMinute/2,false);
-        }
-        Require(physical.Hits==15 && physical.Score>0 && physical.Misses==0,"Calibrated serial turns");
-        var intro=Resources.Load<AudioClip>("Neon/Boulevard");
-        var loop=Resources.Load<AudioClip>("Neon/BoulevardLoop");
-        Require(Math.Abs((double)intro.samples/intro.frequency-NeonRun.TimeAtBeat(160))<.003,"Intro sync");
-        Require(Math.Abs((double)loop.samples/loop.frequency-12)<.003,"Loop sync");
+        Require(NeonTempo.Single.TargetRpm(500)==80,"Teto da música única");
+        for(double t=0;t<600;t+=.1)
+            Require(Math.Abs(chart.TargetRpm(t+.1)-chart.TargetRpm(t))<=.0250001,"Salto na meta");
 
-        var wave=new NeonRun(NeonTempo.Sequence);
-        int[] bpms={110,130,150,130,110,140,160,130};
-        for(int i=0;i<400;i++)
+        NeonRun RideFor(double duration,double offset,int fps)
         {
-            int beat=i*2;
-            double t=wave.Tempo.TimeAt(beat);
-            int bpm=bpms[(beat/32)%bpms.Length];
-            Require(Math.Abs(wave.Tempo.BeatAt(t)-beat)<1e-7 && wave.Tempo.BpmAt(beat)==bpm,"Sequence clock");
-            wave.Turn(t,bpm/2);
-            wave.Advance(t+.4,bpm/2,false);
-            Require(wave.CurrentBpm==bpm && wave.Hits==i+1,"Sequence cadence and score");
+            var result=new NeonRun(chart);
+            result.Advance(NeonRun.CountIn,55);
+            for(int i=1;i<=duration*fps;i++)
+            {
+                double time=NeonRun.CountIn+i/(double)fps;
+                result.Advance(time,(float)(chart.TargetRpm(time-.5/fps)+offset));
+            }
+            return result;
+        }
+        var run=RideFor(201,0,60);
+        var near=RideFor(201,5,60);
+        var fast=RideFor(201,-5,30);
+        Require(run.Goals==20 && run.BestStreak==201 && run.InZone==201 && run.Score>22050,"Tempo no alvo e bônus");
+        Require(near.Goals==0 && Math.Abs(near.Score-10050)<5 && Math.Abs(near.Score-fast.Score)<6,"Pontuação proporcional e simétrica");
+        var fixedSlow=new NeonRun(chart);
+        var fixedFast=new NeonRun(chart);
+        for(int i=1;i<=400;i++) fixedSlow.Advance(i/20.0,56);
+        for(int i=1;i<=2880;i++) fixedFast.Advance(i/144.0,56);
+        Require(fixedSlow.Score==fixedFast.Score && fixedSlow.InZone==fixedFast.InZone,"Independência de quadros");
+        var idle=new NeonRun();
+        idle.Advance(30,0);
+        Require(idle.Finished && idle.Score==0 && idle.Distance==0 && idle.MusicBpm==0,"Parada");
+        var sensor=new PulseStream();
+        var sensed=new NeonRun();
+        for(int i=0;i<=110;i++)
+        {
+            int count=(int)(i*.1*120/60);
+            byte[] packet=System.Text.Encoding.ASCII.GetBytes($"BIKE1,{i*100},{count},500000,1\n");
+            sensor.Feed(packet,packet.Length,i*.1f);
+            sensed.Advance(i*.1,sensor.PerMinute/2);
+        }
+        Require(Math.Abs(sensed.MusicBpm-120)<.01 && sensed.Score>0,"Cadência USB com dois pulsos por volta");
+        sensed.Advance(13,42);
+        Require(Math.Abs(sensed.MusicBpm-84)<.1 && sensed.TargetRpm>55,"Música desacelera enquanto a meta sobe");
+        sensed.Advance(13.1,0);
+        Require(sensed.MusicBpm==0,"Música para ao parar de pedalar");
+        var catalog=JsonUtility.FromJson<NeonSongbook>(Resources.Load<TextAsset>("Neon/Songbook").text);
+        Require(catalog.tracks.Length==24 && catalog.tracks.Select(e=>e.id).Distinct().Count()==24,"Catálogo do ZIP");
+        foreach(var entry in catalog.tracks)
+        {
+            var clip=Resources.Load<AudioClip>("Neon/Faixas/"+entry.id);
+            Require(clip && entry.beats>=4 && entry.beats%4==0 && entry.bpm>=120 && entry.bpm<=132 &&
+                entry.offset>=0 && entry.offset+entry.beats*60.0/entry.bpm<=(double)clip.samples/clip.frequency+.002,
+                "Grade fora do áudio: "+entry.title);
         }
 
         string path=Path.Combine(Path.GetTempPath(),"neon-check-"+Guid.NewGuid().ToString("N"));
@@ -87,6 +84,6 @@ public static class NeonChecks
         var ranking=db.Ranking(Result.NeonGroup(1,false)).ToArray();
         Require(ranking.Length==2 && ranking[0].profile=="a" && ranking[0].points==900,"Persisted ranking");
         Require(db.Ranking(previous.Category).Count()==1 && db.Best(Result.NeonGroup(1,true),"b")==1200,"Category isolation");
-        return $"240 alvos, 30 objetivos, {run.Score} pontos. Áudio, teto, simulação, falhas e ranking passaram.";
+        return $"24 faixas, {run.InZone} s na meta, {run.Score} pontos. Curvas, cadência, precisão, parada e ranking passaram.";
     }
 }

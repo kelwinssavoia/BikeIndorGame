@@ -379,7 +379,7 @@ namespace Trilha
                 if(ride.Fall!=FallCause.None)
                 {
                     var focus=ragdoll!=null ? ragdoll.Focus : Relative(d,ride.Side,1.15f+ride.DeckHeight+ride.Height);
-                    var bank=ride.Fall==FallCause.Jaguar ? ride.ChaseSection.AmbushBank : ride.Course.Here(d).AmbushBank;
+                    var bank=ride.FallBank;
                     // Keep the lens on the cleared trail while the rider can slide into the verge.
                     float station=d+focus.z;
                     var right=ride.Course.Heading(station)*Vector3.right;

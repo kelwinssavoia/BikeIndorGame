@@ -90,7 +90,7 @@ namespace Trilha
 
             var course=ride.Course;
             var s=course.Here(ride.Distance);
-            float side=s.AmbushBank;
+            float side=ride.FallBank;
             float speed=Mathf.Clamp(ride.Speed*.67f,.5f,7);
             var impact=new Vector3(side*.35f,1.05f,speed);
             var spin=new Vector3(4.2f,0,side*.8f);
@@ -108,7 +108,6 @@ namespace Trilha
                 case FallCause.Bees: impact.x=-1.7f; impact.z*=.55f; spin.z=3; break;
                 case FallCause.Jaguar:
                 case FallCause.Ambush:
-                    side=ride.Fall==FallCause.Jaguar ? ride.ChaseSection.AmbushBank : side;
                     impact=new Vector3(-side*2.9f,.8f,1.1f); spin=new Vector3(-1,0,side*3); break;
             }
             var heading=course.Heading(ride.Distance);

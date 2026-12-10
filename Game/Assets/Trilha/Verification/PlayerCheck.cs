@@ -31,6 +31,8 @@ namespace Trilha
             yield return null;
             InputSystem.QueueStateEvent(pad,new GamepadState());
             yield return null;
+            float startLimit=Time.realtimeSinceStartup+10;
+            while(loadingMusic && Time.realtimeSinceStartup<startLimit) yield return null;
             if(page!=Page.Neon) throw new InvalidOperationException("Circuito Neon ausente no menu");
             for(int i=0;i<20 && Rhythm<55;i++)
             {
@@ -41,11 +43,23 @@ namespace Trilha
             yield return new WaitForSecondsRealtime(6.7f);
             if(neon.Score==0 || neonRpm!=55 || neon.Distance<20 || trailScenery.activeSelf)
                 throw new InvalidOperationException($"Pedalada ou cenário: {neon.Score}, {neonRpm}, {neon.Distance}, tempo {neon.Time}, pausa {neonPaused} {neonReason}");
-            var tracks=GetComponents<AudioSource>();
-            var intro=tracks.Single(a=>a.clip && a.clip.name=="Boulevard");
-            if(!intro.isPlaying || Math.Abs(intro.time-neon.Time)>.22) throw new InvalidOperationException("Intro fora do tempo");
+            var track=activeSet.At(0,out _);
+            double sourceTime=track.Song.Timing.offset+neonMusic.Beat*60/track.Song.Timing.bpm;
+            if(!GetComponents<AudioSource>().Any(a=>a.clip==track.Clip && a.isPlaying &&
+                Math.Abs(a.time-sourceTime)<.22)) throw new InvalidOperationException("Faixa fora do tempo");
             ScreenCapture.CaptureScreenshot(Path.Combine(folder,"circuito-neon.png"));
             yield return new WaitForSecondsRealtime(.3f);
+            foreach(float rpm in new[]{42f,72f,0f,58f})
+            {
+                mouse.MakeCurrent();
+                InputSystem.QueueDeltaStateEvent(mouse.scroll,new Vector2(0,(rpm-Rhythm)/P.sensitivity));
+                yield return new WaitForSecondsRealtime(1.5f);
+                double first=neonMusic.Beat, start=neon.Time;
+                yield return new WaitForSecondsRealtime(.7f);
+                double measured=(neonMusic.Beat-first)*60/(neon.Time-start);
+                if(Math.Abs(measured-2*rpm)>6 || neon.TargetRpm<=55)
+                    throw new InvalidOperationException($"Pedalada {rpm} RPM, reprodução medida {measured:0.0} BPM");
+            }
             HoldNeon("Teste");
             double paused=neon.Time;
             yield return new WaitForSecondsRealtime(.4f);
@@ -54,13 +68,9 @@ namespace Trilha
             yield return new WaitForSecondsRealtime(1.4f);
             if(neon.Time<paused+1) throw new InvalidOperationException("Retomada");
             EndNeon("Teste");
-            if(records.Ranking(Result.NeonGroup(NeonRun.Version,false)).Single().points!=neon.Score)
+            if(records.Ranking(Result.NeonGroup(NeonRun.Version,false,activeSet.Key)).Single().points!=neon.Score)
                 throw new InvalidOperationException("Ranking");
-            var loop=tracks.Single(a=>a.clip && a.clip.name=="BoulevardLoop");
-            neonMusic.StartAt(NeonRun.TimeAtBeat(160)-.6,false);
-            yield return new WaitForSecondsRealtime(1.6f);
-            if(!loop.isPlaying || Math.Abs(loop.time-(neonMusic.Position-NeonRun.TimeAtBeat(160)))>.22)
-                throw new InvalidOperationException("Loop fora do tempo");
+            yield return CheckMusicBoundary(activeSet.TotalBeats);
             Go(Page.Home);
             Begin();
             if(!playing || !trailScenery.activeSelf) throw new InvalidOperationException("Retorno à trilha");
@@ -87,7 +97,7 @@ namespace Trilha
             float[] checkpoints = { 165, 282, 418, 548, 550 };
             string[] views = { "mata", "chuva", "poente", "noite", "farol" };
             var wildlifeSeen=new HashSet<Challenge>();
-            bool treeShot=false,beeShot=false,standingTree=false,quietArea=false;
+            bool treeShot=false,beeShot=false,standingTree=false;
             Vector3 standingRoot=Vector3.zero;
             int standingIndex=-1;
             var tree=trailScenery.transform.Find("Árvore da fuga");
@@ -174,27 +184,27 @@ namespace Trilha
                         recoveredCadence = Rhythm >= 70 && ride.SecondsToIncreaseCadence == 0;
                     }
 
-                    if ((s.Kind == Challenge.Holes || s.Kind == Challenge.Hill) && gap < 30)
+                    Section? animal=s.Kind==Challenge.Hive ? s : ride.Course.TrailAnimalNear(ride.Distance);
+                    float animalGap=animal.HasValue ? animal.Value.AnimalStation-ride.Distance : float.PositiveInfinity;
+                    bool nearAnimal=animalGap<12 && animalGap>-.99f;
+                    int lane=ride.Lane;
+                    if ((s.Kind==Challenge.Holes || s.Kind==Challenge.Hill) && gap<30)
+                        lane=Enumerable.Range(0,3).First(l=>(s.HoleMask(ride.Distance)&(1<<l))==0)-1;
+                    if(nearAnimal)
                     {
-                        int safe = Enumerable.Range(0, 3).First(l => (s.HoleMask(ride.Distance) & (1 << l)) == 0) - 1;
-                        if (ride.Lane != safe && cycle % 3 == 0)
-                            state = state.WithButton(safe < ride.Lane ? GamepadButton.DpadLeft : GamepadButton.DpadRight);
+                        var encounter=animal.Value;
+                        lane=encounter.Kind==Challenge.Hive && !beeShot ? encounter.AnimalLane : encounter.AnimalLane<=0 ? 1 : -1;
+                        if(animalGap>2 && animalGap<6 && wildlifeSeen.Add(encounter.Kind))
+                            ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(report),"trilha-"+encounter.Kind+".png"));
                     }
-
-                    if(s.HasWildlife && gap<29)
-                    {
-                        int lane=s.Kind==Challenge.Hive && !beeShot ? s.AnimalLane : s.AnimalLane<=0 ? 1 : -1;
-                        if(ride.Lane!=lane && cycle%3==0)
-                            state=state.WithButton(lane<ride.Lane ? GamepadButton.DpadLeft : GamepadButton.DpadRight);
-                        if(gap>2 && gap<6 && wildlifeSeen.Add(s.Kind))
-                            ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(report),"trilha-"+s.Kind+".png"));
-                    }
+                    if(ride.Lane!=lane && cycle%3==0)
+                        state=state.WithButton(lane<ride.Lane ? GamepadButton.DpadLeft : GamepadButton.DpadRight);
                     if(!beeShot && ride.Swarmed && ride.ActiveTime-ride.HiveTime>1.2f)
                     {
                         beeShot=true;
                         ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(report),"trilha-enxame.png"));
                     }
-                    if(s.Kind==Challenge.WildlifeArea && gap<4) quietArea=true;
+
                     if(!standingTree && s.Kind==Challenge.Jaguar && s.TreeStation-ride.Distance<35 && !ride.TreeTriggered)
                     {
                         standingTree=tree && tree.gameObject.activeInHierarchy;
@@ -215,7 +225,7 @@ namespace Trilha
                     }
                     if (s.Kind == Challenge.Log && gap > 0 && gap < ride.Speed * .39f && !ride.Airborne)
                         state = state.WithButton(GamepadButton.South);
-                    if ((s.Kind == Challenge.Footbridge || s.Kind == Challenge.Bird) && gap < 7)
+                    if ((s.Kind==Challenge.Footbridge && gap<7) || (nearAnimal && animal.Value.Kind==Challenge.Bird))
                         state = state.WithButton(GamepadButton.East);
                     if (s.Kind == Challenge.Bend && gap < 23)
                         state.leftTrigger = .78f;
@@ -319,7 +329,7 @@ namespace Trilha
                 yield return null;
             }
 
-            if (captured != checkpoints.Length || !froze || !resumed || !snap || phase != 2 || ride.Distance < 1280 || ride.Cleared < 22 || ride.Escapes < 1 || !hillShot || !rockShot || !catShot || !watchShot || !leapShot || !curveShot || !sprintInput || !lowShot || !recoveredCadence || !rampShot || !standingSeen || !closed || !opened || wildlifeSeen.Count!=4 || !standingTree || !quietArea || !treeShot || !beeShot || ride.SwarmEscapes<1)
+            if (captured != checkpoints.Length || !froze || !resumed || !snap || phase != 2 || ride.Distance < 1280 || ride.Cleared < 22 || ride.Escapes < 1 || !hillShot || !rockShot || !catShot || !watchShot || !leapShot || !curveShot || !sprintInput || !lowShot || !recoveredCadence || !rampShot || !standingSeen || !closed || !opened || wildlifeSeen.Count<2 || !standingTree || !treeShot || !beeShot || ride.SwarmEscapes<1)
                 failure += $" Incomplete run. Ramp={rampShot}, sprint={standingSeen}, near={closed}, far={opened}, fauna={wildlifeSeen.Count}, árvore={treeShot}, enxame={beeShot}/{ride.SwarmEscapes}.";
             if (playing && !saved)
                 Finish("Verificação encerrada.");
@@ -344,7 +354,10 @@ namespace Trilha
                 const float step=1f/120;
                 while(ride.State==Stage.Ready) ride.Tick(step,65,false,0);
                 var kinds=new[]{Challenge.Holes,Challenge.Log,Challenge.Hill,Challenge.Footbridge,Challenge.Ramp,Challenge.Bend,Challenge.Jaguar,Challenge.Holes,Challenge.Snake,Challenge.Deer,Challenge.Bird,Challenge.Hive,Challenge.Jaguar};
-                var section=Enumerable.Range(0,128).Select(ride.Course.At).First(q=>q.Kind==kinds[(int)cause-1]);
+                var kind=kinds[(int)cause-1];
+                bool unmarked=kind==Challenge.Deer || kind==Challenge.Snake || kind==Challenge.Bird;
+                var section=unmarked ? Enumerable.Range(0,128).Select(ride.Course.TrailAnimal).First(q=>q.HasValue && q.Value.Kind==kind).Value
+                    : Enumerable.Range(0,128).Select(ride.Course.At).First(q=>q.Kind==kind);
                 int blocked=Enumerable.Range(0,3).FirstOrDefault(n=>(section.Mask&(1<<n))!=0);
                 ride.Distance=section.Gate-.012f;
                 ride.Side=(ride.Lane=blocked-1)*Course.Lane;
@@ -354,7 +367,7 @@ namespace Trilha
                     var hole=section.Hole(blocked);
                     ride.Distance=hole.Start+hole.Length*.5f;
                 }
-                if(section.HasWildlife)
+                if(unmarked || kind==Challenge.Hive)
                 {
                     ride.Distance=section.AnimalStation;
                     ride.Side=(ride.Lane=section.AnimalLane)*Course.Lane;

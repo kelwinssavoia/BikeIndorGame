@@ -167,3 +167,9 @@ A fuga da onça exige 7,5 s acumulados na meta e vantagem de pelo menos 7,3 m. U
 A árvore pertence ao trecho da onça e fica de pé na margem desde a aproximação. A distância que dispara a queda considera a cadência de fuga e a posição da bicicleta em relação ao pé da árvore. O tronco gira por 2,65 s em tempo de jogo. Altura de passagem, inclinação visível e posição das rodas determinam se a bicicleta passou a tempo. A pausa congela a queda. A câmera acompanha a bicicleta e o retrovisor mostra a trilha atrás até o fim da manobra.
 
 Cada área recebe a mesma placa de animais. Um sorteio por área escolhe entre cobra, veado, arara, colmeia ou uma passagem tranquila. O ponto de travessia também varia. O desafio de recorde preserva a semente para comparação entre tentativas. Na trilha livre, cada partida sorteia uma nova semente. Passagens tranquilas deixam a pontuação de desafios inalterada.
+
+## Distribuição dos obstáculos e da fauna
+
+Cada bloco de doze trechos reserva dois para a perseguição da onça. Uma colmeia ocupa um trecho a cada dois blocos. Os outros nove ou dez trechos têm obstáculos de terreno, incluindo três setores de buracos e duas passarelas baixas. A placa de animais antecede apenas a onça e a colmeia.
+
+Uma cobra, um veado ou uma arara pode cruzar entre manobras, sem placa e sem ocupar o lugar de um obstáculo. Há no máximo uma travessia dessas por bloco. O gerador procura espaço após a saída da manobra anterior e antes do início da próxima. Ele descarta aproximações de curva, decolagens e pousos. A travessia também pode ficar vazia, inclusive quando o ciclista ainda está fugindo. O modo de recorde reproduz o sorteio da semente da trilha.

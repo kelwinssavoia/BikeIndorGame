@@ -16,27 +16,24 @@ namespace Trilha
             var captions = gameObject.AddComponent<NeonGuideCaption>();
             captions.Message = "A demonstração vai começar. A bicicleta pedala sozinha.";
             yield return new WaitForSecondsRealtime(2);
-            BeginNeon();
+            OpenMusicMenu();
+            yield return PrepareMusic();
             InputSystem.QueueDeltaStateEvent(mouse.scroll, new Vector2(0, 55f / P.sensitivity));
             double nextFrame = 0;
             int frame = 0;
-            bool faster = false;
             var endOfFrame = new WaitForEndOfFrame();
             using var times = new StreamWriter(Path.Combine(output,"tempos.tsv"));
             while (page == Page.Neon && !saved && neon.Time < 31)
             {
                 if (neonPaused) { yield return null; continue; }
-                if (neon.Level >= 1 && !faster)
-                {
-                    InputSystem.QueueDeltaStateEvent(mouse.scroll, new Vector2(0, 5f / P.sensitivity));
-                    faster = true;
-                }
-                captions.Message = neon.Level >= 1
-                    ? "Nível 2. A música subiu para 120 BPM e a bicicleta acompanha a 60 RPM."
-                    : neon.Beat >= 26 ? "A próxima mudança vem em 60 RPM. Observe a meta de cadência."
-                    : neon.Goals > 0 ? "Primeiro objetivo completo. O bônus soma 300 pontos ao placar."
-                    : neon.Hits >= 3 ? "A sequência cresce a cada acerto. O primeiro objetivo pede quatro de oito."
-                    : "Uma volta a cada duas batidas. Veja o bloco rosa chegar à marca turquesa.";
+                float desired = (float)neon.TargetRpm;
+                if (neon.Time >= 13 && neon.Time < 18) desired -= 5;
+                if (Math.Abs(desired - Rhythm) > .07)
+                    InputSystem.QueueDeltaStateEvent(mouse.scroll, new Vector2(0,(desired-Rhythm)/P.sensitivity));
+                captions.Message = neon.Time < 7 ? "A música toca duas batidas a cada volta da bicicleta." :
+                    neon.Time < 13 ? "Segure a meta. Dez segundos seguidos a até 2 RPM dela rendem um bônus." :
+                    neon.Time < 18 ? "A bicicleta desacelerou. A música também, e o placar sobe mais devagar." :
+                    "De volta à meta. A cada quatro segundos, o desafio pede mais 1 RPM.";
                 yield return endOfFrame;
                 if (neon.Time >= nextFrame)
                 {
@@ -58,7 +55,7 @@ namespace Trilha
             Destroy(result);
             times.Flush();
             File.WriteAllText(Path.Combine(output,"resultado.txt"),
-                $"Nível {neon.Level+1} | {neon.Score} pontos | {neon.Hits} acertos | {neon.Goals} objetivos | sequência {neon.BestCombo}");
+                $"{neon.Score} pontos | {neon.InZone:0.0} s na meta | {neon.Goals} objetivos | melhor sequência {neon.BestStreak} s");
         }
     }
 

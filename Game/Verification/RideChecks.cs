@@ -50,18 +50,22 @@ public static class RideChecks
         {
             var s = r.Course.Ahead(r.Distance);
             float gap = s.Gate - r.Distance;
+            int lane=r.Lane;
             if ((s.Kind == Challenge.Holes || s.Kind == Challenge.Hill) && gap < 32)
             {
                 int safe = Enumerable.Range(0, 3).First(l => (s.HoleMask(r.Distance) & (1 << l)) == 0) - 1;
-                r.Shift(Math.Sign(safe - r.Lane));
+                lane=safe;
             }
 
-            if (s.HasWildlife) r.Shift(Math.Sign((s.AnimalLane<=0 ? 1 : -1)-r.Lane));
+            Section? animal=s.Kind==Challenge.Hive ? s : r.Course.TrailAnimalNear(r.Distance);
+            bool nearAnimal=animal.HasValue && animal.Value.AnimalStation-r.Distance<12 && animal.Value.AnimalStation-r.Distance>-.99f;
+            if(nearAnimal) lane=animal.Value.AnimalLane<=0 ? 1 : -1;
+            r.Shift(Math.Sign(lane-r.Lane));
             if (s.Kind == Challenge.Log && gap > 0 && gap < r.Speed * .40f && !r.Airborne)
                 r.Jump();
             bool brake = s.Kind == Challenge.Bend && gap < 22;
             float rpm = s.Kind == Challenge.Ramp ? Mathf.Max(72,(s.RampKmh + 2)/.387f) : 72;
-            r.Tick(Dt, rpm, (s.Kind == Challenge.Footbridge || s.Kind == Challenge.Bird) && gap < 8, brake ? .72f : 0);
+            r.Tick(Dt, rpm, (s.Kind == Challenge.Footbridge && gap < 8) || (nearAnimal && animal.Value.Kind==Challenge.Bird), brake ? .72f : 0);
             Check(r.State != Stage.Finished, $"Unsolved {seed} {r.Distance} {s.Kind}: {r.Reason}");
             if (!frozeAir && r.Airborne)
             {
@@ -86,9 +90,55 @@ public static class RideChecks
             Check(r.Speed <= r.MaxSpeed + .01 && r.Target <= 67.201, "Unbounded progress");
         }
 
-        int passed = Enumerable.Range(0, Mathf.CeilToInt(r.Distance / r.Course.Spacing)).Count(i => r.Course.At(i).Kind != Challenge.Jaguar && r.Course.At(i).Kind != Challenge.WildlifeArea && r.Course.At(i).Index == i && r.Course.At(i).Exit < r.Distance);
+        int passed = Enumerable.Range(0, Mathf.CeilToInt(r.Distance / r.Course.Spacing)).Count(i => r.Course.At(i).Kind != Challenge.Jaguar && r.Course.At(i).Index == i && r.Course.At(i).Exit < r.Distance);
         Check(r.Distance >= 7200 && r.Cleared == passed + r.Escapes && rests == 1 && frozeAir && frozeBend, "Long ride incomplete " + r.Cleared);
         return r.Cleared;
+    }
+
+    static Section FindAnimal(Course course,Challenge kind)
+    {
+        if(kind==Challenge.Hive) return Enumerable.Range(0,128).Select(course.At).First(s=>s.Kind==kind);
+        return Enumerable.Range(0,128).Select(course.TrailAnimal).First(s=>s.HasValue && s.Value.Kind==kind).Value;
+    }
+
+    static void CheckDistribution(int seed,int level)
+    {
+        var course=new Course(seed,0,level);
+        var replay=new Course(seed,0,level);
+        var species=new System.Collections.Generic.HashSet<Challenge>();
+        float lastAnimal=-10000;
+        int hives=0, encounters=0;
+        for(int block=0;block<48;block++)
+        {
+            var sections=Enumerable.Range(block*12,12).Select(course.At).Where((s,i)=>s.Index==block*12+i).ToArray();
+            var terrain=sections.Where(s=>!s.WildlifeZone).ToArray();
+            Check(terrain.Length>=9 && terrain.Count(s=>s.Kind==Challenge.Holes)>=3 &&
+                terrain.Count(s=>s.Kind==Challenge.Footbridge)>=2,"Missing normal obstacles");
+            Check(terrain.All(s=>s.Kind<=Challenge.Hill),"Animal replaced a regular obstacle");
+            var crossings=course.TrailAnimal(block);
+            var repeated=replay.TrailAnimal(block);
+            Check(crossings.HasValue==repeated.HasValue,"Wildlife seed mismatch");
+            var stations=sections.Where(s=>s.WildlifeZone).Select(s=>s.Kind==Challenge.Jaguar ? s.Gate : s.AnimalStation).ToList();
+            hives+=sections.Count(s=>s.Kind==Challenge.Hive);
+            if(crossings.HasValue)
+            {
+                var c=crossings.Value;
+                var prev=course.At(c.Index-1); var next=course.At(c.Index);
+                Check(c.Kind==repeated.Value.Kind && c.AnimalStation==repeated.Value.AnimalStation,"Nondeterministic animal");
+                Check(c.AnimalStation>=prev.Exit+11.99f && c.AnimalStation<=next.Gate-(next.Kind==Challenge.Hill ? 9 : 0)-14.99f,
+                    "Crossing interferes with obstacle");
+                Check(!c.WildlifeZone && !prev.WildlifeZone && !next.WildlifeZone,"Signed crossing");
+                stations.Add(c.AnimalStation); species.Add(c.Kind); encounters++;
+            }
+            foreach(float station in stations.OrderBy(z=>z))
+            {
+                Check(station-lastAnimal>=2*course.Spacing,$"Successive animals seed={seed} level={level} block={block} at {lastAnimal} and {station}");
+                lastAnimal=station;
+            }
+        }
+        if(seed==Course.RecordSeed && level==0)
+            Check(course.TrailAnimal(0).HasValue,"Opening must introduce an unmarked crossing");
+        Check(hives==24 && encounters>8 && species.Count==3,"Missing trail wildlife or hive frequency");
     }
 
     static void Collisions()
@@ -114,7 +164,7 @@ public static class RideChecks
             for(int scenario=0;scenario<3;scenario++)
             {
                 var test=Running();
-                var s=Enumerable.Range(0,128).Select(test.Course.At).First(v=>v.Kind==kind);
+                var s=FindAnimal(test.Course,kind);
                 test.Distance=s.AnimalStation-.01f;
                 test.Side=(test.Lane=scenario==0 ? (s.AnimalLane==1 ? -1 : 1) : s.AnimalLane)*Course.Lane;
                 test.Tick(Dt,65,scenario==2 && kind==Challenge.Bird,0);
@@ -130,14 +180,14 @@ public static class RideChecks
                     }
                     Check(scenario==1 ? test.Fall==FallCause.Bees : test.SwarmEscapes==1,"Bee outcome");
                 }
-                else Check(test.State==Stage.Finished && test.Fall.ToString()==kind.ToString(),"Impact "+kind);
+                else Check(test.State==Stage.Finished && test.Fall.ToString()==kind.ToString() && test.FallBank==s.AmbushBank,"Impact "+kind);
             }
         }
 
         foreach(var kind in new[]{Challenge.Deer,Challenge.Bird})
         {
             var rider=Running();
-            var animal=Enumerable.Range(0,128).Select(rider.Course.At).First(s=>s.Kind==kind);
+            var animal=FindAnimal(rider.Course,kind);
             rider.Distance=animal.AnimalStation-6;
             rider.Tick(Dt,0,false,0);
             float before=animal.AnimalSide(rider.AnimalPhaseDistance(animal));
@@ -149,9 +199,6 @@ public static class RideChecks
             Check(phase==rider.AnimalPhaseDistance(animal),"Paused animal advanced");
         }
 
-        var areas=Enumerable.Range(0,240).Select(Running().Course.At).Where(s=>s.WildlifeZone).ToArray();
-        Check(areas.Any(s=>!s.HasWildlife) && areas.Where(s=>s.HasWildlife).Select(s=>s.Kind).Distinct().Count()==4,"Signed areas should include quiet trail and all species");
-        Check(areas.Zip(areas.Skip(1),(a,b)=>a.Kind==b.Kind).Any(repeat=>repeat),"Fauna follows a fixed rotation");
         var crossing = Running();
         crossing.Distance = 36.2f;
         int mask = crossing.Course.At(0).Mask;
@@ -482,7 +529,7 @@ public static class RideChecks
             var b = new Course(seed);
             for (int i = 0; i < 900; i++)
                 Check(a.At(i).Kind == b.At(i).Kind && a.At(i).Mask == b.At(i).Mask && a.At(i).Mask < 7, "Seed mismatch");
-            for (int level = 0; level < 3; level++) total += LongRide(seed, level);
+            for (int level = 0; level < 3; level++) {CheckDistribution(seed,level); total += LongRide(seed,level);}
         }
 
         return $"OK: 64.8 km, {total} challenges, rests, collisions, timers, scroll, USB frames and save recovery.";

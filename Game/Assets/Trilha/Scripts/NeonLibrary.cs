@@ -16,14 +16,28 @@ namespace Trilha
         public float bpm, offset;
     }
 
+    [Serializable]
+    public sealed class NeonSongbook
+    {
+        [Serializable]
+        public sealed class Entry
+        {
+            public string id, title;
+            public float bpm, offset;
+            public int beats;
+        }
+        public Entry[] tracks;
+    }
+
     public sealed class NeonSong
     {
         public readonly string Key, Title, Resource, FilePath;
         public readonly SongTiming Timing;
         public readonly string Revision;
-        public NeonSong(string key,string title,string resource,string file,SongTiming timing)
+        public readonly int PlayableBeats;
+        public NeonSong(string key,string title,string resource,string file,SongTiming timing,int playableBeats=0)
         {
-            Key=key; Title=title; Resource=resource; FilePath=file; Timing=timing;
+            Key=key; Title=title; Resource=resource; FilePath=file; Timing=timing; PlayableBeats=playableBeats;
             if(file!=null)
             {
                 var info=new FileInfo(file);
@@ -31,15 +45,16 @@ namespace Trilha
             }
         }
         public bool Configured => Timing.bpm>=60 && Timing.bpm<=300 && Timing.offset>=0 && Timing.offset<float.MaxValue;
-        public static NeonSong BuiltIn(string key,string title,string resource,float bpm) =>
-            new NeonSong(key,title,resource,null,new SongTiming {key=key,bpm=bpm});
-
         public static List<NeonSong> Scan(string folder, List<SongTiming> settings)
         {
-            var songs=new List<NeonSong> {
-                BuiltIn("boulevard","Boulevard","BoulevardClub",128),
-                BuiltIn("afterhours","Afterhours","Afterhours",120)
-            };
+            var book=JsonUtility.FromJson<NeonSongbook>(Resources.Load<TextAsset>("Neon/Songbook").text);
+            var songs=new List<NeonSong>(book.tracks.Length);
+            foreach(var entry in book.tracks)
+            {
+                string key="pack/"+entry.id;
+                var timing=new SongTiming { key=key, bpm=entry.bpm, offset=entry.offset };
+                songs.Add(new NeonSong(key,entry.title,"Faixas/"+entry.id,null,timing,entry.beats));
+            }
             Directory.CreateDirectory(folder);
             foreach(string path in Directory.GetFiles(folder).OrderBy(Path.GetFileName,StringComparer.Ordinal))
             {
@@ -76,6 +91,11 @@ namespace Trilha
             double available=(double)clip.samples/clip.frequency-song.Timing.offset;
             // Only complete four-beat bars can be joined without moving the downbeat.
             int beats=(int)Math.Floor((available*song.Timing.bpm/60+.0001)/4)*4;
+            if(song.PlayableBeats>0)
+            {
+                if(song.PlayableBeats>beats || song.PlayableBeats%4!=0) return false;
+                beats=song.PlayableBeats;
+            }
             if(beats<4) return false;
             tracks.Add(new Track {Song=song,Clip=clip,Beats=beats});
             TotalBeats+=beats;

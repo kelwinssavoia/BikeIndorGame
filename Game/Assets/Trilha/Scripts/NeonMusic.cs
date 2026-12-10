@@ -6,23 +6,44 @@ namespace Trilha
     public sealed class NeonMusic
     {
         readonly AudioSource[] voices=new AudioSource[2];
-        readonly AudioClip boulevard, boulevardLoop;
+        readonly AudioClip countIn;
         NeonSet set;
-        double origin, pendingStart, pendingEnd, resumePosition;
-        int pendingVoice;
-        bool running;
-        public double Position => Math.Max(resumePosition, AudioSettings.dspTime-origin);
+        double origin, resumePosition, switchAt;
+        int current, firstBeat;
+        NeonSet.Track track;
+        bool running, playing, counting;
+        public double Position => running ? Math.Max(resumePosition, AudioSettings.dspTime-origin) : resumePosition;
+        public double Beat { get; private set; }
+        public double AudibleBpm => counting ? 110 : playing ? voices[current].pitch*track.Song.Timing.bpm : 0;
 
         public NeonMusic(GameObject owner)
         {
-            boulevard=Resources.Load<AudioClip>("Neon/Boulevard");
-            boulevardLoop=Resources.Load<AudioClip>("Neon/BoulevardLoop");
+            countIn=CountInClick();
             for(int i=0;i<voices.Length;i++)
             {
                 voices[i]=owner.AddComponent<AudioSource>();
                 voices[i].playOnAwake=false;
                 voices[i].volume=.78f;
             }
+        }
+
+        static AudioClip CountInClick()
+        {
+            const int rate=24000;
+            var pcm=new float[(int)Math.Ceiling(NeonRun.CountIn*rate)];
+            for(int beat=0;beat<4;beat++)
+            {
+                int start=(int)Math.Round(beat*NeonRun.CountIn*rate/4);
+                double frequency=beat==3 ? 1200 : 800;
+                for(int i=0;i<rate/16;i++)
+                {
+                    double t=i/(double)rate;
+                    pcm[start+i]=(float)(.30*Math.Sin(2*Math.PI*frequency*t)*Math.Min(1,t*700)*Math.Exp(-t*75));
+                }
+            }
+            var clip=AudioClip.Create("Contagem inicial",pcm.Length,1,rate,false);
+            clip.SetData(pcm,0);
+            return clip;
         }
 
         public void Select(NeonSet selection)
@@ -32,81 +53,118 @@ namespace Trilha
             set=selection;
         }
 
-        public void StartAt(double position,bool muted)
+        public void StartAt(double position, double beat, bool muted)
         {
             Stop();
-            double start=AudioSettings.dspTime+.15;
-            origin=start-position;
             resumePosition=position;
+            Beat=beat;
+            origin=AudioSettings.dspTime+.08-position;
             running=true;
             foreach(var voice in voices) voice.mute=muted;
-            if(set==null)
+            counting=position<NeonRun.CountIn;
+            if(counting)
             {
-                var intro=voices[0]; var loop=voices[1];
-                intro.clip=boulevard; loop.clip=boulevardLoop;
-                intro.pitch=loop.pitch=1;
-                intro.loop=false; loop.loop=true;
-                double boundary=(double)boulevard.samples/boulevard.frequency;
-                if(position<boundary)
+                var voice=voices[current];
+                voice.clip=countIn;
+                voice.pitch=1;
+                voice.timeSamples=(int)(position*countIn.frequency);
+                voice.PlayScheduled(origin+position);
+            }
+        }
+
+        void SetTrack(AudioSource voice, double beat, double bpm)
+        {
+            int whole=(int)Math.Floor(beat);
+            var selected=set.At(whole,out int local);
+            voice.clip=selected.Clip;
+            voice.pitch=Pitch(bpm,selected);
+            double seconds=selected.Song.Timing.offset+(local+beat-whole)*60/selected.Song.Timing.bpm;
+            voice.timeSamples=Math.Clamp((int)Math.Round(seconds*voice.clip.frequency),0,voice.clip.samples-1);
+        }
+
+        static float Pitch(double bpm, NeonSet.Track song) => (float)Math.Min(3,bpm/song.Song.Timing.bpm);
+
+        void BeginTrack(double beat,double bpm)
+        {
+            int whole=(int)Math.Floor(beat);
+            track=set.At(whole,out int local);
+            firstBeat=whole-local;
+            SetTrack(voices[current],beat,bpm);
+            voices[current].Play();
+            playing=true;
+        }
+
+        public void Update(double bpm)
+        {
+            if(!running) return;
+            double now=AudioSettings.dspTime;
+            if(now<origin+resumePosition) return;
+            if(counting)
+            {
+                Beat=(Position-NeonRun.CountIn)*110/60;
+                if(Beat<0) return;
+                Beat=0;
+                voices[current].Stop();
+                counting=false;
+            }
+            if(switchAt>0 && now>=switchAt)
+            {
+                current=1-current;
+                firstBeat+=track.Beats;
+                track=set.At(firstBeat,out _);
+                switchAt=0;
+                Beat=firstBeat;
+            }
+            var voice=voices[current];
+            if(playing)
+            {
+                double seconds=(double)voice.timeSamples/track.Clip.frequency;
+                double local=(seconds-track.Song.Timing.offset)*track.Song.Timing.bpm/60;
+                Beat=Math.Max(Beat,firstBeat+Math.Clamp(local,0,track.Beats));
+            }
+            if(bpm<=0)
+            {
+                if(playing)
                 {
-                    intro.timeSamples=(int)(position*boulevard.frequency);
-                    intro.PlayScheduled(start);
-                    loop.timeSamples=0;
-                    loop.PlayScheduled(origin+boundary);
-                }
-                else
-                {
-                    loop.timeSamples=(int)((position-boundary)*boulevardLoop.frequency%boulevardLoop.samples);
-                    loop.PlayScheduled(start);
+                    foreach(var source in voices) source.Stop();
+                    playing=false;
+                    switchAt=0;
                 }
                 return;
             }
-            pendingVoice=1;
-            pendingStart=Schedule(voices[0],position);
-            pendingEnd=Schedule(voices[1],pendingStart);
-        }
-
-        // Split playback only at a tempo boundary or the end of a song. The same
-        // beat-to-DSP conversion drives scoring and both scheduled audio sources.
-        double Schedule(AudioSource voice,double position)
-        {
-            double end, offset;
-            voice.loop=false;
-            if(position<NeonRun.CountIn)
+            if(!playing) BeginTrack(Beat,bpm);
+            voice.pitch=Pitch(bpm,track);
+            int end=firstBeat+track.Beats;
+            double remaining=(end-Beat)*60/(voice.pitch*track.Song.Timing.bpm);
+            if(switchAt==0 && remaining>.24 && voice.isPlaying) return;
+            var next=voices[1-current];
+            double deadline=now+Math.Max(.005,remaining);
+            if(switchAt==0)
             {
-                voice.clip=boulevard; voice.pitch=1;
-                offset=position;
-                end=NeonRun.CountIn;
+                // Schedule the cut in DSP time so recordings with different native BPMs join on a beat.
+                if(!voice.isPlaying) deadline=now+.005;
+                SetTrack(next,end,bpm);
+                next.PlayScheduled(deadline);
+                voice.SetScheduledEndTime(deadline);
+                switchAt=deadline;
             }
             else
             {
-                double beat=set.Tempo.BeatAt(position);
-                int whole=Math.Max(0,(int)Math.Floor(beat+1e-8));
-                var track=set.At(whole,out int local);
-                int bpm=set.Tempo.BpmAt(whole);
-                voice.clip=track.Clip;
-                voice.pitch=bpm/track.Song.Timing.bpm;
-                offset=track.Song.Timing.offset+(local+Math.Max(0,beat-whole))*60/track.Song.Timing.bpm;
-                int remaining=Math.Min(NeonRun.BeatsPerLevel-whole%NeonRun.BeatsPerLevel,track.Beats-local);
-                end=set.Tempo.TimeAt(whole+remaining);
+                next.pitch=Pitch(bpm,set.At(end,out _));
+                if(Math.Abs(switchAt-deadline)>.015 && switchAt-now>.04)
+                {
+                    next.SetScheduledStartTime(deadline);
+                    voice.SetScheduledEndTime(deadline);
+                    switchAt=deadline;
+                }
             }
-            voice.timeSamples=Math.Clamp((int)Math.Round(offset*voice.clip.frequency),0,voice.clip.samples-1);
-            voice.PlayScheduled(origin+position);
-            voice.SetScheduledEndTime(origin+end);
-            return end;
-        }
-
-        public void Update()
-        {
-            if(!running || set==null || AudioSettings.dspTime<origin+pendingStart) return;
-            pendingVoice=1-pendingVoice;
-            pendingStart=pendingEnd;
-            pendingEnd=Schedule(voices[pendingVoice],pendingStart);
         }
 
         public void Stop()
         {
-            running=false;
+            resumePosition=Position;
+            running=playing=counting=false;
+            switchAt=0;
             foreach(var voice in voices) voice.Stop();
         }
     }
