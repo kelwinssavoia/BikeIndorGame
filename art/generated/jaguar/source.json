@@ -1,0 +1,26 @@
+{
+  "geometry": {
+    "task": "01a25f8d-ec0e-7673-8fb5-4b035a370937",
+    "model": "meshy-t2",
+    "triangles_requested": 4800,
+    "credits": 5,
+    "prompt": "One adult Brazilian jaguar quadruped game character, whole body in neutral standing bind pose on all four separate paws. Stocky powerful compact torso, broad rounded skull, small round ears, thick muzzle, large padded feet, thick long gently curved tail extending straight behind. Healthy agile big cat, calm expression, anatomically credible stylized low-poly planes, matching an illustrated mountain bike forest game. Face +Z with four legs separated and straight, tail well separated from back legs; no ground or scenery, no plinth, no accessories. Keep the feline silhouette identifiable from above and behind."
+  },
+  "texture": {
+    "task": "01a25f8e-f042-75ba-9876-03e037270ba9",
+    "model": "meshy-7",
+    "resolution": "2k",
+    "credits": 10
+  },
+  "rig_check": {
+    "task": "01a25f8f-d200-73d8-922f-757bc346784a",
+    "animation_type": "quadruped",
+    "credits": 1
+  },
+  "rig": {
+    "task": "01a25f90-77b5-775a-8438-54e9ee8604ea",
+    "animation": "Running",
+    "credits": 5
+  },
+  "total_credits": 21
+}

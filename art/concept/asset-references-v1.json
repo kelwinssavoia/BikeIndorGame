@@ -1,0 +1,51 @@
+{
+  "purpose": "References for generated concept art, not Unity renders. Kenney archives were subsequently downloaded and inspected. Unity import and runtime compatibility remain untested.",
+  "references": [
+    {
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "license": "CC0 1.0",
+      "use": "Main shape, palette and environment reference: trees, rocks, logs, fences, bridge/cliff pieces.",
+      "localPreviews": [
+        "references/kenney-nature-kit.png",
+        "references/kenney-nature-preview.png"
+      ],
+      "adaptations": "Three-lane curved track, holes, ramps and brake signs require custom scene/gameplay geometry.",
+      "archive": "../source-assets/nature-kit.zip",
+      "inventory": "../source-assets/nature-kit-inventory.json",
+      "verifiedContent": "329 model designs supplied in GLB, FBX and OBJ formats; CC0 license verified in archive."
+    },
+    {
+      "name": "Kenney Animated Characters Protagonists",
+      "url": "https://kenney.nl/assets/animated-characters-protagonists",
+      "license": "CC0 1.0",
+      "use": "Rounded simple humanoid character base/proportions.",
+      "localPreviews": [
+        "references/kenney-protagonists.png"
+      ],
+      "adaptations": "Included general-purpose animations do not supply cycling-specific pedaling, bike jump, braking or riding crouch poses. Helmet, jersey, bicycle fit and riding animation must be adapted.",
+      "archive": "../source-assets/animated-characters-protagonists.zip",
+      "inventory": "../source-assets/animated-characters-protagonists-inventory.json",
+      "verifiedContent": "4 character body types and 10 separate animation files, supplied in GLB and FBX; CC0 license verified in archive."
+    },
+    {
+      "name": "Bicycle by Poly by Google",
+      "url": "https://poly.pizza/m/19VoUuA2pcN",
+      "license": "Creative Commons Attribution, as listed on model page; preserve creator attribution and verify exact downloaded license before integration.",
+      "formatsListed": [
+        "OBJ",
+        "GLTF"
+      ],
+      "use": "Candidate reusable bicycle base; not downloaded or used as an image reference.",
+      "adaptations": "Trail-ready proportions, colors, separate rotating wheels/pedals and rig integration may need changes."
+    }
+  ],
+  "generation": {
+    "tool": "built-in image_gen",
+    "prompts": "prompts-v1.txt",
+    "outputs": [
+      "trilha-gameplay-v1.png",
+      "trilha-acoes-v1.png"
+    ]
+  }
+}

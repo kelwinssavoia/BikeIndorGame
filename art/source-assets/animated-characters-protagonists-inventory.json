@@ -1,0 +1,91 @@
+{
+  "source": "https://kenney.nl/assets/animated-characters-protagonists",
+  "archive": "/Users/macbook/Documents/ChatGPT/BikeIndorGame/art/source-assets/animated-characters-protagonists.zip",
+  "modelCounts": {
+    ".glb": 14,
+    ".gltf": 0,
+    ".fbx": 14,
+    ".obj": 0,
+    ".blend": 0
+  },
+  "models": [
+    "Animations/FBX format/attack.fbx",
+    "Animations/FBX format/crouch.fbx",
+    "Animations/FBX format/death.fbx",
+    "Animations/FBX format/idle.fbx",
+    "Animations/FBX format/jump.fbx",
+    "Animations/FBX format/kick.fbx",
+    "Animations/FBX format/punch.fbx",
+    "Animations/FBX format/run.fbx",
+    "Animations/FBX format/shoot.fbx",
+    "Animations/FBX format/walk.fbx",
+    "Animations/GLB format/attack.glb",
+    "Animations/GLB format/crouch.glb",
+    "Animations/GLB format/death.glb",
+    "Animations/GLB format/idle.glb",
+    "Animations/GLB format/jump.glb",
+    "Animations/GLB format/kick.glb",
+    "Animations/GLB format/punch.glb",
+    "Animations/GLB format/run.glb",
+    "Animations/GLB format/shoot.glb",
+    "Animations/GLB format/walk.glb",
+    "Models/FBX format/character-feminine.fbx",
+    "Models/FBX format/character-large.fbx",
+    "Models/FBX format/character-medium.fbx",
+    "Models/FBX format/character-small.fbx",
+    "Models/GLB format/character-feminine.glb",
+    "Models/GLB format/character-large.glb",
+    "Models/GLB format/character-medium.glb",
+    "Models/GLB format/character-small.glb"
+  ],
+  "licenses": {
+    "License.txt": "\t\r\n\r\n\tAnimated Characters Protagonists (1.2)\r\n\r\n\tCreated/distributed by Kenney (www.kenney.nl)\r\n\tCreation date: 23-11-2026\r\n\t\r\n\t\t\t------------------------------\r\n\r\n\tLicense: (Creative Commons Zero, CC0)\r\n\thttp://creativecommons.org/publicdomain/zero/1.0/\r\n\r\n\tYou can use this content for personal, educational, and commercial purposes.\r\n\r\n\tSupport by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)\r\n\r\n\t\t\t------------------------------\r\n\r\n\t\u2022 Website : www.kenney.nl\r\n\t\u2022 Donate  : www.kenney.nl/donate\r\n\r\n\t\u2022 Patreon : patreon.com/kenney\r\n\t\r\n\tFollow on social media for updates:\r\n\r\n\t\u2022 Twitter:\t twitter.com/KenneyNL\r\n\t\u2022 BlueSky:\t bsky.app/profile/kenney.nl\r\n\t\u2022 Instagram:\t instagram.com/kenney_nl"
+  },
+  "animations": {
+    "Animations/GLB format/attack.glb": [
+      "0.Targeting Pose",
+      "Attack"
+    ],
+    "Animations/GLB format/crouch.glb": [
+      "0.Targeting Pose",
+      "Crouch"
+    ],
+    "Animations/GLB format/death.glb": [
+      "0.Targeting Pose",
+      "Death"
+    ],
+    "Animations/GLB format/idle.glb": [
+      "0.Targeting Pose",
+      "Idle"
+    ],
+    "Animations/GLB format/jump.glb": [
+      "0.Targeting Pose",
+      "Jump"
+    ],
+    "Animations/GLB format/kick.glb": [
+      "0.Targeting Pose",
+      "Kick"
+    ],
+    "Animations/GLB format/punch.glb": [
+      "0.Targeting Pose",
+      "Punch"
+    ],
+    "Animations/GLB format/run.glb": [
+      "0.Targeting Pose",
+      "Run"
+    ],
+    "Animations/GLB format/shoot.glb": [
+      "0.Targeting Pose",
+      "Shoot"
+    ],
+    "Animations/GLB format/walk.glb": [
+      "0.Targeting Pose",
+      "Walk"
+    ],
+    "Models/GLB format/character-feminine.glb": [],
+    "Models/GLB format/character-large.glb": [],
+    "Models/GLB format/character-medium.glb": [],
+    "Models/GLB format/character-small.glb": []
+  },
+  "status": "Archive inspected; not imported or tested in Unity."
+}

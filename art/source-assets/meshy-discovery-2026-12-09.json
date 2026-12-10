@@ -1,0 +1,190 @@
+{
+  "checkedOn": "2026-12-09",
+  "integration": "Meshy 3D plugin in Codex",
+  "status": "Connected; read-only balance and animation queries succeeded.",
+  "balance": {
+    "balance": 1780,
+    "downloads": {
+      "extra_left": 0,
+      "period_left": 0,
+      "period_limit": 0,
+      "plan": "pro",
+      "unlimited": true
+    },
+    "other_prices": {
+      "animate_model": 3,
+      "check_rigging": 1,
+      "image_to_relief": 20,
+      "remesh_model": 5,
+      "rig_model": 5,
+      "text_to_motion": {
+        "prime": 10,
+        "swift": 3
+      }
+    },
+    "prices": {
+      "geometry": {
+        "latest": 20,
+        "meshy-6": 20,
+        "meshy-6-lite": 5,
+        "meshy-7": 20,
+        "meshy-7.1": 20,
+        "meshy-t2": 5,
+        "meshy-t2.5": 5
+      },
+      "geometry_resolution": {
+        "2k": 5,
+        "4k": 5
+      },
+      "image_to_3d": 30,
+      "image_to_3d_untextured": 20,
+      "image_to_image": 12,
+      "text_to_3d_preview": 20,
+      "text_to_3d_refine": 10,
+      "text_to_image": 9,
+      "texture": {
+        "meshy-6-lite": {
+          "2k": 10
+        },
+        "meshy-7": {
+          "2k": 10,
+          "4k": 10,
+          "8k": 15
+        },
+        "meshy-n1": {
+          "2k": 10
+        }
+      }
+    }
+  },
+  "animationSearches": {
+    "cycl": {
+      "animations": [
+        {
+          "action_id": 321,
+          "category": "DailyActions",
+          "name": "Bicycle Crunch",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/bicycle_crunch.gif",
+          "rig_type": "biped",
+          "sub_category": "WorkingOut"
+        },
+        {
+          "action_id": 458,
+          "category": "BodyMovements",
+          "name": "Unicycle Jump Dismount",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Unicycle_Jump_Dismount.gif",
+          "rig_type": "biped",
+          "sub_category": "PerformingStunt"
+        }
+      ],
+      "total": 2
+    },
+    "bike": {
+      "animations": [],
+      "total": 0
+    },
+    "jump": {
+      "animations": [
+        {
+          "action_id": 13,
+          "category": "WalkAndRun",
+          "name": "Jump Run",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Run.gif",
+          "rig_type": "biped",
+          "sub_category": "Running"
+        },
+        {
+          "action_id": 44,
+          "category": "BodyMovements",
+          "name": "Happy Jump Female",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Happy_Jump_F.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 46,
+          "category": "BodyMovements",
+          "name": "Jump Rope",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Rope.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 61,
+          "category": "BodyMovements",
+          "name": "Happy Jump Male",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Happy_Jump_M.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 86,
+          "category": "Fighting",
+          "name": "Jump Attack",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Basic_Jump.gif",
+          "rig_type": "biped",
+          "sub_category": "AttackingwithWeapon"
+        },
+        {
+          "action_id": 325,
+          "category": "DailyActions",
+          "name": "Jump Push Up",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/jump_push_up.gif",
+          "rig_type": "biped",
+          "sub_category": "WorkingOut"
+        },
+        {
+          "action_id": 326,
+          "category": "DailyActions",
+          "name": "Jumping Jacks",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/jumping_jacks.gif",
+          "rig_type": "biped",
+          "sub_category": "WorkingOut"
+        },
+        {
+          "action_id": 379,
+          "category": "BodyMovements",
+          "name": "Side Jumps in Horse Stance.",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Side_jumps_in_horse_stance.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 382,
+          "category": "BodyMovements",
+          "name": "Jump and Slam Back Down",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_and_Slam_Back_Down.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 397,
+          "category": "BodyMovements",
+          "name": "360 Power Spin Jump",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/360_Power_Spin_Jump.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 406,
+          "category": "BodyMovements",
+          "name": "Thomas Flair to Jump Up",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Thomas_Flair_to_Jump_Up.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        },
+        {
+          "action_id": 407,
+          "category": "BodyMovements",
+          "name": "Wall Push Jump and Flip",
+          "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wall_Push_Jump_and_Flip.gif",
+          "rig_type": "biped",
+          "sub_category": "Acting"
+        }
+      ],
+      "total": 38
+    }
+  },
+  "creditsSpentForProjectInThisDocumentationTurn": 0,
+  "note": "Snapshot only. Re-read balance and prices before generation. No project-specific Meshy asset has been generated."
+}

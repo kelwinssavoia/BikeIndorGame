@@ -1,0 +1,40 @@
+{
+  "geometry": {
+    "task": "01a25fa0-f704-758d-bcf5-7ea60eb2b2f7",
+    "model": "meshy-t2",
+    "requested_faces": 14500,
+    "prompt": "One full-grown male Pantanal jaguar, a massive and powerfully muscled Panthera onca. Broad blocky head, very wide cheeks with whisker pads, short round ears, pronounced brow over deep-set eyes, heavy short neck blending into raised muscular shoulder blades, compact barrel chest, strong hindquarters and exceptionally thick forearms and broad padded paws. Thick tail nearly straight behind with a subtle downward curve. Natural standing four-legged bind stance, paws clearly separated, facing +Z. Anatomically believable premium stylized wildlife for a close-up in an illustrated adventure game. Deliberately sculpt muzzle, nostrils, eyes, muscles and toes. No pedestal, props, foliage, collar or scenery."
+  },
+  "texture": {
+    "task": "01a25fa1-a693-77f1-b69c-3546c311062b",
+    "model": "meshy-7",
+    "resolution": "2k"
+  },
+  "quadruped_check": "01a25fa5-96fc-7179-a6cb-7630965c1441",
+  "rig": "01a25fa5-c4d1-71c7-a9fd-bbc90e0f2450",
+  "motions": [
+    {
+      "name": "Idle",
+      "action": 1182,
+      "task": "01a25fa6-71d4-765f-a2b2-c008e10c3f07"
+    },
+    {
+      "name": "Pounce",
+      "action": 1192,
+      "task": "01a25fa6-7889-751c-b7f7-4cd4cac2c0c1"
+    },
+    {
+      "name": "Gallop",
+      "action": 1189,
+      "task": "01a25fa6-7574-723e-a0b2-978f8dcf3d44"
+    }
+  ],
+  "credits": {
+    "geometry": 5,
+    "texture": 10,
+    "check": 1,
+    "rig": 5,
+    "motions": 9,
+    "total": 30
+  }
+}

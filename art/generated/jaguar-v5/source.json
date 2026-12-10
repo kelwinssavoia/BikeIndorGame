@@ -1,0 +1,13 @@
+{
+  "rig": "01a25fa5-c4d1-71c7-a9fd-bbc90e0f2450",
+  "source_model": "../jaguar-v4/source.json",
+  "animations": [
+    {"file":"Rise.fbx","action":"Leopard-Get Up from Lying Down","action_id":1183,"task":"01a25fb9-1eb7-7493-ab29-198d3527c52a"},
+    {"file":"Push.fbx","action":"Leopard-Jump-Start","action_id":1187,"task":"01a25fb9-23a0-7215-b9ba-11a4b4725aee"},
+    {"file":"Flight.fbx","action":"Leopard-Jump-Loop","action_id":1186,"task":"01a25fb9-290d-713a-8812-a7f15e4cc8c8"},
+    {"file":"Land.fbx","action":"Leopard-Jump-End","action_id":1185,"task":"01a25fb9-2df0-77f3-9120-8d027a4f3dc7"}
+  ],
+  "credits": 12,
+  "balance_before": 1719,
+  "balance_after": 1707
+}

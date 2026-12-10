@@ -1,0 +1,33 @@
+# Arquivos locais do macOS
+.DS_Store
+
+# Caches e arquivos gerados pelo Unity; preservar Assets e os .meta.
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+[Bb]uild/
+[Bb]uilds/
+
+# Soluções C# geradas pelo Unity
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.booproj
+*.unityproj
+*.opendb
+*.VC.db
+.vs/
+.idea/
+
+# Resultados locais de validação
+TestResults/
+
+# Cache local das ferramentas de arte em Python
+__pycache__/
+*.pyc

@@ -1,0 +1,9 @@
+{
+  "task_id": "01a25f6f-28d8-762a-808d-eea7b8216fe9",
+  "model": "meshy-t2",
+  "triangles_requested": 2200,
+  "credits": 5,
+  "prompt": "A single horizontal fallen pine log, a low obstacle for a mountain-bike trail, long irregular tapered cylindrical trunk lying on its side. Jagged torn root flare on its left end, bark ridges, one small snapped branch close to the surface, clearly visible cut wood grain rings on the right sawn end. Rough weathered bark, irregular but readable silhouette, stylized hand-carved low-poly adventure game asset. Width about six times its height. No ground, no leaves, no scene, no floating pieces. Long axis X.",
+  "date": "2026-12-10",
+  "materials": "Unity local"
+}

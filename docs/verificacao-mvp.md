@@ -1,0 +1,142 @@
+# Verificação do MVP no macOS
+
+O aplicativo é `Builds/BikeIndoor.app`. A cena de entrada é `Assets/Scenes/Trilha.unity`. O build de uso normal inicia no menu de perfis e tentativas.
+
+## Regras do protótipo de 9 de dezembro (v1)
+
+- A roda do mouse ajusta o ritmo de 0 a 200 ciclos/min. O passo inicial é de 5 e pode ser alterado por perfil. A velocidade acompanha o ritmo com aceleração e desaceleração limitadas.
+- O ritmo confortável inicial é de 60 ciclos/min. A meta começa entre 62% e 78% desse valor, conforme a dificuldade, aumenta a cada 240 m e para em 112%. A velocidade virtual máxima para em 50,4 km/h.
+- Dez segundos abaixo da meta levam à recuperação. Manter o ritmo durante 0,4 s cancela a contagem. Aproximação de curva, curva, voo, pouso, pausa, recuperação e preparação suspendem a cobrança.
+- O freio é proporcional no gatilho. A curva técnica indica um limite de aproximadamente 24 km/h, com margem de 1,26 km/h. A rampa indica 20 km/h para a decolagem automática.
+- A recuperação pode ser solicitada a qualquer momento. A programada ocorre a cada 5,12 km, em uma posição livre de manobra. O jogador decide a duração do descanso. A retomada prepara o jogador por três segundos e preserva a posição lateral, o obstáculo e a fase de voo.
+- O ranking usa a melhor distância de cada perfil para a mesma semente, modo, versão de regras, dificuldade e origem da pedalada. A ficha de tentativa preserva a calibração, a assistência padrão, o passo do scroll, a data, a distância, o tempo ativo, as interrupções, os desafios e o motivo do encerramento.
+- Cinco malhas de cenário são recicladas ao longo do percurso. As rodas e os pedais têm movimentos independentes. O ciclista mantém as mãos no guidão e os pés nos pedais por articulações procedurais.
+
+## Evidência em 9 de dezembro de 2026
+
+| Verificação | Resultado |
+| --- | --- |
+| Build de distribuição | Unity 6000.7.0f1, StandaloneOSX, zero erros e zero avisos |
+| Regras e percurso | 7,2 km em cada uma de três sementes. As três rotas puderam ser completadas, com 337 desafios no total. Conferidos colisões, limites, temporizadores, descanso programado e congelamento em voo e em curva. |
+| Perfis e arquivos | Duas identidades, recordes e categorias separados após nova leitura do disco. Arquivo principal truncado recuperado pelo backup. |
+| Entrada USB no Mac | Pseudoterminal real do macOS e biblioteca nativa do aplicativo. Pacotes fragmentados, rotação de 120 ciclos/min, parada com conexão ativa, perda de comunicação e reconexão. |
+| Firmware | Compilado para ESP32 Dev Module com Arduino-ESP32 2.0.17. A imagem usou 265.985 bytes de flash e 21.904 bytes de variáveis globais. |
+| Partida renderizada | Player de verificação com o mesmo jogo e dispositivos virtuais pelo Unity Input System. Scroll positivo e negativo, menu por controle, os cinco desafios e pausa no ar. Conexões de rede de saída bloqueadas durante toda a partida. O perfil de teste usa uma pasta temporária. |
+| Desempenho | Mac Apple M4, Metal, 1920 × 1080, uma partida de 1.024 m com 16 desafios. Média de **59,7 fps** em 7.290 quadros, com percentil 95 de **17,1 ms** por quadro após os primeiros 12 m. |
+| Avaliação física pendente | Montagem e calibração real do ímã e do ESP32, controle físico, leitura do HUD na TV e conforto do esforço durante uma sessão na bicicleta. |
+
+## Regras e testes da revisão visual (v2)
+
+A transmissão virtual corresponde a 2,15 m por volta da roda e três voltas da roda por ciclo de pedalada. O alvo em terreno livre é de 0,387 km/h por ciclo/min até 200 ciclos/min. O teste percorre sete cadências entre 0 e 200, deixa a bicicleta embalar e compara a velocidade observada com a prevista. O freio e a inércia interferem na velocidade instantânea.
+
+O mesmo teste compara a colisão dos buracos com as bordas usadas pela malha, verifica comprimentos distintos ao longo de 600 trechos e confirma a migração dos controles antigos. Três percursos de 7,2 km somaram **21,6 km e 336 desafios**. A versão, a modalidade e o ambiente inicial da trilha livre entram na comparação de recordes. As categorias anteriores continuam legíveis.
+
+O teste renderizado percorre clareira, mata fechada, chuva, pôr do sol e noite. O primeiro cenário noturno é registrado com o farol apagado. O teste aciona Y no controle e registra o feixe do guidão na pista. O [comparativo no mesmo trecho](imagens/trilha-farol.jpg) mostra o que o ciclista vê antes e depois de ligar o farol. As [capturas de ambiente](imagens/trilha-ambientes.jpg) mostram uma única partida. A medida de desempenho abaixo usa o player nativo e bloqueio de conexões de saída.
+
+| Verificação em 10 de dezembro de 2026 | Resultado |
+| --- | --- |
+| Build de distribuição | StandaloneOSX, zero erros e zero avisos. Assinatura local verificada com `codesign --verify --deep --strict`. |
+| Partida offline no Apple M4 | Metal, 1920 × 1080, 1.024,1 m e 16 desafios concluídos. **59,4 fps** em média, 9.564 quadros medidos e **17,2 ms** no percentil 95. |
+| Entradas | O scroll aumentou o ritmo até 75 e o reduziu a 70 ciclos/min. Pausa e retomada em voo, acionamento do farol e passagem pelos obstáculos conferidos no player. |
+| Canal USB | Testado no macOS por pseudoterminal, incluindo pacotes fragmentados, 120 ciclos/min, parada, desconexão e reconexão. A montagem e a calibração na bicicleta física seguem pendentes. |
+| Arte local | A partir das fontes de arte e animação, o importador reproduziu byte a byte os dois arquivos usados pelo player. |
+
+## Desafios e perseguição (v3)
+
+O teste de regras percorreu **64,8 km e 1.662 desafios**, em três sementes e nos três níveis. Conferiu colisão nas faixas bloqueadas, a altura da faixa transitável, passagem agachada, fuga na cadência exigida, captura com a bicicleta parada, pausa durante a perseguição e fuga na velocidade máxima no nível Intenso.
+
+| No primeiro percurso de 1.024 m da semente de recorde | Passeio | Esporte | Intenso |
+| --- | ---: | ---: | ---: |
+| Desafios concluídos | 23 | 26 | 29 |
+| Subidas por faixa | 3 | 4 | 4 |
+| Perseguições | 2 | 2 | 3 |
+
+A versão 2 oferecia 16 desafios na mesma distância. As subidas e as perseguições estão incluídas no total de cada nível.
+
+O player de verificação completou **1.024 m, 23 desafios e duas fugas** no Passeio com a rede de saída bloqueada. Em uma perseguição, o teste baixou o ritmo antes da entrada e voltou a acelerá-lo com o scroll. A máquina Apple M4 renderizou a partida em **1920 × 1080**, com média de **59,2 fps** em 9.848 quadros e percentil 95 de **17,1 ms**. A pausa e a retomada em voo também passaram. O build de distribuição terminou com zero erros e zero avisos. As [capturas da partida](imagens/trilha-desafios-v3.jpg) mostram a onça, a subida lateral e a passarela.
+
+## Emboscada, frenagem e painel de pedalada (v4)
+
+As regras foram percorridas em três sementes e três dificuldades, totalizando **64,8 km e 1.659 desafios**. O teste conferiu a manutenção da relação entre cadência e velocidade, a entrada gradual do freio, a estabilização na velocidade de curva e a antecipação de uma curva depois da rampa. A onça continua perseguindo em alta velocidade quando a bicicleta passa pelo limite físico do trecho inicial. Pausa, retomada, fuga e captura também passaram.
+
+O modelo de 15.458 triângulos usa clipes de espreita, bote e corrida no mesmo esqueleto. A projeção da câmera foi conferida tanto na aproximação pela margem quanto no salto. O [vídeo da partida](imagens/emboscada-v4.mp4) registra a ação em tempo de jogo. As [quatro capturas](imagens/trilha-pilotagem-v4.jpg) incluem o aviso central e a barra de velocidade da curva.
+
+No player nativo, a partida offline percorreu **1.024,1 m, 23 desafios e duas fugas**. O scroll, a pausa no ar e a retomada passaram. Em 1920 × 1080 no Apple M4, a média foi **58,1 fps** em 8.099 quadros e o percentil 95 foi **17,4 ms** por quadro, incluindo a gravação da emboscada a 15 fps. O build de distribuição para macOS terminou com zero erros e zero avisos, e a assinatura local passou em `codesign --verify --deep --strict`.
+
+## Perseguição por distância, óculos e rampas (v5)
+
+As nove combinações de sementes e dificuldades somaram **64,8 km e 1.658 desafios**. O teste verificou duas inversões de cadência na mesma perseguição, captura e fuga, todos os quatro mínimos de rampa, o alcance do pouso e a segunda troca de faixa no desvio em S. A verificação USB passou no pseudoterminal do macOS.
+
+O teste de animação leu o esqueleto usado pelo jogo. Na espera, o quadril ficou a 0,60 m e a ponta da cauda percorreu até 0,79 m em relação à posição inicial. No galope, a pata dianteira mudou de posição em até 1,39 m em relação ao corpo. A pausa congelou a posição das patas. A [gravação da emboscada](imagens/emboscada-v5.mp4) e as [capturas da partida](imagens/trilha-sprint-v5.jpg) mostram o resultado no player.
+
+A partida offline da v5 percorreu **1.024,1 m**, passou por 23 desafios e terminou com duas fugas. O teste acionou o scroll para diminuir e aumentar a vantagem na mesma perseguição, registrou a postura em pé e o retrovisor e atravessou uma rampa longa. A média em 1920 × 1080 no Apple M4 foi **57,6 fps**, com 7.869 quadros e percentil 95 de **17,4 ms**, incluindo a gravação do encontro. O build de distribuição terminou com zero erros e zero avisos. A assinatura local passou na verificação estrita do macOS.
+
+## Placas, ritmo mínimo e traços de velocidade
+
+O player offline percorreu 1.024,1 m, 23 desafios e duas fugas a 1920 × 1080 no Apple M4. A média foi de 58,2 fps em 7.886 quadros, com percentil 95 de 17,4 ms. O condutor de teste reduziu a cadência com o scroll, capturou o aviso de 8 segundos e acelerou até apagá-lo. A [gravação de dois trechos da partida](imagens/pilotagem-placas.mp4) mostra a queda de ritmo, a recuperação, a rampa e a curva. O teste das regras percorreu 64,8 km e confirmou o mínimo específico da perseguição e a suspensão do aviso em curva e em voo.
+
+## Fauna, queda da árvore e ragdoll (v7)
+
+A simulação percorreu 64,8 km e 1.659 desafios em três sementes e três dificuldades. Foram exercitados desvio, colisão e fuga, a travessia da ave e do veado com a bicicleta parada, a pausa durante a travessia e a posição da árvore entre ciclista e onça. Segurar o freio até parar com RPM alto também acionou a emboscada, após o aviso de dez segundos.
+
+O teste do aplicativo macOS com rede bloqueada percorreu 1.024,0 m e 23 desafios em 1920 × 1080 no Apple M4. O controle percorreu quatro encontros de fauna, atingiu uma colmeia, despistou o enxame e escapou duas vezes da onça. A medição com captura de vídeo ficou em média em 57,5 FPS e em 17,5 ms no percentil 95. [Fuga da onça gravada no jogo](imagens/fuga-arvore.mp4)
+
+A opção `-trilhaQuedas` da compilação de verificação exercita separadamente buraco, tronco, rochas, passarela, rampa, curva, perseguição da onça, emboscada em baixa velocidade, cobra, veado, arara e abelhas. O teste verifica onze corpos físicos, deslocamento do tronco do ciclista, encerramento da sequência, causa registrada e limpeza ao voltar ao menu. O relatório fica em `Builds/Verification/quedas-check.txt`.
+
+## Árvore na aproximação e aviso de animais (v8)
+
+Em 64,8 km de simulação, nove combinações de semente e dificuldade completaram 1.552 desafios. O teste confirmou a árvore na mesma posição antes e durante a queda, a pausa congelando a inclinação, a passagem ao acelerar e a colisão por chegada tardia. Conferiu ainda as quatro espécies, trechos sinalizados vazios e a possibilidade de repetir uma espécie em áreas consecutivas.
+
+A partida offline percorreu 1.287,3 m em 1920 × 1080 no Apple M4, com 26 desafios, três fugas da onça e média de 59 FPS. O condutor passou pelas áreas vazias e pelos quatro tipos de fauna.
+
+No player do Mac, a verificação das treze causas de perda incluiu o impacto contra a árvore com a bicicleta e o ciclista articulado. O percurso foi gravado à velocidade normal com a câmera acompanhando a bicicleta e o retrovisor ativo. [Gravação da aproximação e da fuga](imagens/arvore-na-aproximacao.mp4)
+
+## Repetir no projeto
+
+Com o Unity aberto em `Game/`, execute na raiz do repositório:
+
+```sh
+unity recompile --project-path ./Game
+unity command --project-path ./Game script run --file Verification/RideChecks.cs --entry RideChecks.Main
+unity command --project-path ./Game script run --file Verification/JaguarChecks.cs --entry JaguarChecks.Main
+unity command --project-path ./Game script run --file Verification/UsbCheck.cs --entry UsbCheck.Main
+unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 120
+```
+
+A verificação USB usa o Python 3 local para criar um par de terminais. Para repetir a medição de desempenho e a partida com conexões de saída bloqueadas:
+
+```sh
+sandbox-exec -p '(version 1)(allow default)(deny network-outbound)' \
+  "Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" \
+  -screen-width 1920 -screen-height 1080 -screen-fullscreen 1 \
+  -logFile "$PWD/Builds/Verification/offline.log"
+```
+
+O player escreve o resultado em `Builds/Verification/player-check.txt` e as capturas de ambiente, manobra e perseguição na mesma pasta. O condutor automático só é incluído nessa compilação de verificação. Para reconstruir o aplicativo jogável use o comando de build do [ambiente local](local-development.md).
+
+## Circuito Neon
+
+O teste `Game/Verification/NeonChecks.cs` percorre 240 alvos em seis níveis e continua no teto por várias repetições da música. Ele verifica a conversão entre tempo e batidas, os comprimentos dos dois arquivos de áudio, a pontuação por precisão, o bônus de objetivo e o encerramento após oito falhas. Também exercita a pedalada simulada, pacotes BIKE1 com dois pulsos por volta e a leitura do ranking após reabrir os dados locais.
+
+Com o Editor aberto, execute na raiz do repositório.
+
+```sh
+unity command --project-path ./Game script run --file Verification/NeonChecks.cs --entry NeonChecks.Main
+unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 150
+sandbox-exec -p '(version 1)(allow default)(deny network-outbound)' \
+  "Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -circuitoNeon \
+  -screen-width 1440 -screen-height 900 -screen-fullscreen 0 \
+  -logFile "$PWD/Builds/Verification/neon-player.log"
+```
+
+O player de verificação inicia pelo menu, ajusta a cadência pelo scroll, captura a partida e verifica o áudio, a pausa, a retomada, a passagem para o loop final, o ranking e o retorno à floresta. Usa perfis temporários. O resultado fica em `Builds/Verification/neon-check.txt`. A latência da TV, das caixas de som e do sensor montado na bicicleta precisa ser conferida no equipamento físico.
+
+### Biblioteca de músicas
+
+O teste de regras também percorre 400 voltas na curva de andamento da sequência. Para verificar o player, prepare uma pasta temporária com um arquivo de cada formato (MP3, OGG Vorbis e WAV, nessa ordem alfabética). A verificação usa amostras de 4,55 s a 120 BPM com início configurado em 0,25 s. Depois de gerar o player de verificação, execute:
+
+```sh
+"Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -neonBiblioteca /caminho/para/amostras
+```
+
+A verificação copia os arquivos para um perfil temporário, ouve e marca o BPM, reabre a configuração salva e mede a posição de reprodução após mudanças de faixa, subidas e descidas de andamento. O relatório fica em `resultado.txt` na pasta das amostras.

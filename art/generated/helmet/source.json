@@ -1,0 +1,9 @@
+{
+  "task_id": "01a25f6f-32cc-730f-814e-70a7f1d19673",
+  "model": "meshy-t2",
+  "triangles_requested": 1800,
+  "credits": 5,
+  "prompt": "A single high-quality stylized enduro mountain bike helmet, accessory only, separate from head and bicycle. Compact turquoise aerodynamic hard shell, broad distinct open ventilation cutouts, sculpted visor projecting from front, dark inset inner liner, open underside. Rounded low-poly planes with deliberate bevels. No text, no branding, no floating parts, no backdrop. Short sides, not a full-face or motorcycle helmet. Forward direction +Z, top +Y. Hero accessory for a warm illustrated alpine forest game.",
+  "date": "2026-12-10",
+  "materials": "Unity local"
+}
