@@ -14,7 +14,9 @@ namespace Trilha
         History,
         Ride,
         Neon,
-        Music
+        Music,
+        ProfileEditor,
+        Studio
     }
 
     public sealed partial class TrailGame : MonoBehaviour
@@ -25,6 +27,8 @@ namespace Trilha
         GameObject trailScenery;
         Forest forest;
         Cyclist cyclist;
+        readonly Cyclist[] profileCyclists = new Cyclist[2];
+        Material trailMaterial;
         TrailDust dust;
         Jaguar jaguar;
         TrailWildlife wildlife;
@@ -75,7 +79,9 @@ namespace Trilha
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             RenderSettings.skybox = new Material(Resources.Load<Shader>("TrailSky"));
             var mat = new Material(Resources.Load<Shader>("TrailColor"));
+            Shader.SetGlobalTexture("_ValleyPhoto", Resources.Load<Texture2D>("Serra/Valley"));
             Shader.SetGlobalTexture("_TrailSigns", Resources.Load<Texture2D>("TrailSigns"));
+            Shader.SetGlobalTexture("_CliffScan", Resources.Load<Texture2D>("Serra/Cliff"));
             Shader.SetGlobalTexture("_DirtScan", Resources.Load<Texture2D>("Surfaces/red_dirt_mud_01_diff"));
             Shader.SetGlobalTexture("_DirtNormal", Resources.Load<Texture2D>("Surfaces/red_dirt_mud_01_nor_gl"));
             Shader.SetGlobalTexture("_ForestScan", Resources.Load<Texture2D>("Surfaces/forest_ground_04_diff"));
@@ -83,7 +89,8 @@ namespace Trilha
             trailScenery.transform.SetParent(transform, false);
             weather = new TrailWeather(trailScenery.transform);
             forest = new Forest(trailScenery.transform, mat);
-            cyclist = new Cyclist(transform, mat);
+            trailMaterial = mat;
+            ApplyCharacter();
             dust = new TrailDust(trailScenery.transform);
             jaguar = new Jaguar(trailScenery.transform, mat);
             wildlife = new TrailWildlife(trailScenery.transform, mat);
@@ -98,8 +105,21 @@ namespace Trilha
 #endif
         }
 
+        void ApplyCharacter()
+        {
+            int index = P.character == RiderCharacter.Woman ? 1 : 0;
+            var next = profileCyclists[index] ??= new Cyclist(transform, trailMaterial, (RiderCharacter)index);
+            next.SetOutfit(P.kit);
+            if (cyclist == next) return;
+            cyclist?.Hide();
+            cyclist = next;
+            cyclist.Restore();
+        }
+
         void Go(Page target)
         {
+            if (page == Page.ProfileEditor && target != page && outfitStage) outfitStage.SetActive(false);
+            if (page == Page.Studio && target != Page.Studio) ReleaseStudio();
             if (page == Page.Music && target != Page.Music)
             {
                 StopPreview();
@@ -111,7 +131,8 @@ namespace Trilha
                 neonMusic.Select(null);
                 activeSet?.Dispose();
                 activeSet=null;
-                city.Show(false);
+                city.Show(false,cam);
+                cyclist.ShowNightKit(false);
                 trailScenery.SetActive(true);
             }
             page = target;
@@ -203,6 +224,7 @@ namespace Trilha
             float dt = Time.unscaledDeltaTime;
             if (P.usb)
                 usb.Poll(Time.realtimeSinceStartup);
+            if (page == Page.Studio) { UpdateStudio(); return; }
             if (page == Page.Neon)
             {
                 UpdateNeon();
@@ -413,6 +435,7 @@ namespace Trilha
 
         void OnApplicationFocus(bool focus)
         {
+            if (!focus && page == Page.Studio) PauseStudio();
             if (!focus && page == Page.Neon) HoldNeon("A janela perdeu o foco.");
             if (!focus && playing && ride != null && (ride.State == Stage.Riding || ride.State == Stage.Ready))
             {
@@ -425,6 +448,7 @@ namespace Trilha
         {
             if (records == null)
                 return;
+            if (page == Page.Studio) SaveStudioDraft();
             if (page == Page.Neon && !saved) EndNeon("Aplicativo encerrado.");
             if (playing && !saved)
                 Finish("Aplicativo encerrado.");

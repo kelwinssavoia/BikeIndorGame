@@ -13,6 +13,8 @@ namespace Trilha
         NeonSet.Track track;
         bool running, playing, counting;
         public double Position => running ? Math.Max(resumePosition, AudioSettings.dspTime-origin) : resumePosition;
+        public double TimeOfInput(double hostTime) =>
+            AudioSettings.dspTime-origin+hostTime-Time.realtimeSinceStartupAsDouble;
         public double Beat { get; private set; }
         public double AudibleBpm => counting ? 110 : playing ? voices[current].pitch*track.Song.Timing.bpm : 0;
 
@@ -70,6 +72,42 @@ namespace Trilha
                 voice.timeSamples=(int)(position*countIn.frequency);
                 voice.PlayScheduled(origin+position);
             }
+        }
+
+        // Both the original recording and the hit windows start from the same DSP deadline.
+        public void StartNotes(double position, PedalNotes notes, bool muted)
+        {
+            Stop();
+            resumePosition=position;
+            double start=AudioSettings.dspTime+.08;
+            origin=start-position;
+            running=true;
+            foreach(var voice in voices) voice.mute=muted;
+            ScheduleNoteLap(position,notes);
+        }
+
+        public void ScheduleNoteLap(double position,PedalNotes notes)
+        {
+            var song=set.At(0,out _);
+            if(position<notes.FirstNoteBeat)
+            {
+                var click=voices[0];
+                click.clip=countIn;
+                click.pitch=(float)(NeonRun.CountIn/notes.CountIn);
+                click.timeSamples=Math.Clamp((int)(Math.Max(0,position-notes.LapStart)*click.pitch*countIn.frequency),0,countIn.samples-1);
+                click.PlayScheduled(origin+Math.Max(position,notes.LapStart));
+                click.SetScheduledEndTime(origin+notes.FirstNoteBeat);
+            }
+            var music=voices[1];
+            music.clip=song.Clip;
+            music.pitch=(float)notes.Rate;
+            // Play the importer padding during preroll. A source reused after a scheduled
+            // end can reset an initial nonzero seek before its next scheduled start.
+            double clipStart=notes.RecordingStart-notes.ClipLead/notes.Rate;
+            double offset=Math.Max(0,position-clipStart)*notes.Rate;
+            music.timeSamples=Math.Clamp((int)Math.Round(offset*music.clip.frequency),0,music.clip.samples-1);
+            music.PlayScheduled(origin+Math.Max(position,clipStart));
+            music.SetScheduledEndTime(origin+notes.End);
         }
 
         void SetTrack(AudioSource voice, double beat, double bpm)

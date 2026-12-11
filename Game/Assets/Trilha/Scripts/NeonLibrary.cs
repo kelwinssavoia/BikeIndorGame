@@ -102,7 +102,7 @@ namespace Trilha
             return true;
         }
 
-        public void Identify()
+        public void Identify(string mapRevision=null)
         {
             var id=new StringBuilder(Sequence ? "sequence-v1" : "single-v1");
             foreach(var t in tracks)
@@ -113,6 +113,7 @@ namespace Trilha
                     .Append(song.Timing.offset.ToString("R",CultureInfo.InvariantCulture)).Append('|').Append(t.Beats);
                 id.Append('|').Append(song.Revision);
             }
+            if(mapRevision!=null) id.Append("|map/").Append(mapRevision);
             using var sha=SHA256.Create();
             Key=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(id.ToString())),0,12).Replace("-","");
         }

@@ -14,7 +14,7 @@ namespace Trilha
         List<NeonSong> songs;
         NeonSet activeSet;
         int selectedSong, musicRequest;
-        bool loadingMusic, previewLoading;
+        bool loadingMusic, previewLoading, pilotMenu;
         AudioSource songPreview;
         int previewRequest, taps;
         double firstTap, lastTap;
@@ -23,9 +23,15 @@ namespace Trilha
 
         void OpenMusicMenu()
         {
+            pilotMenu=true;
             Go(Page.Music);
             RefreshSongs();
         }
+
+        NeonSong[] noteSongs;
+        NeonSong NoteSong => noteSongs.FirstOrDefault(s=>s.Key==P.noteSong) ?? noteSongs[0];
+        void RefreshNoteList() => noteSongs=songs.Where(s=>s.Configured && (s.Key==PedalChart.SongKey ||
+            File.Exists(StudioMap.PathFor(records.Folder,s,true)))).ToArray();
 
         void RefreshSongs()
         {
@@ -40,6 +46,7 @@ namespace Trilha
                 musicMessage="Falha ao abrir a pasta de músicas. "+e.Message;
                 return;
             }
+            RefreshNoteList();
             ChooseSong(Math.Max(0,songs.FindIndex(s=>s.Key==P.neonSong)));
         }
 
@@ -84,13 +91,13 @@ namespace Trilha
             Destroy(clip);
         }
 
-        IEnumerator LoadFile(NeonSong song,Func<bool> current,Action<AudioClip> loaded)
+        IEnumerator LoadFile(NeonSong song,Func<bool> current,Action<AudioClip> loaded,bool decoded=false)
         {
             string ext=Path.GetExtension(song.FilePath).ToLowerInvariant();
             AudioType type=ext==".mp3" ? AudioType.MPEG : ext==".ogg" ? AudioType.OGGVORBIS : AudioType.WAV;
             using var web=UnityWebRequestMultimedia.GetAudioClip(new Uri(song.FilePath).AbsoluteUri,type);
             // Keep long collections of compressed files compressed in memory.
-            ((DownloadHandlerAudioClip)web.downloadHandler).compressed=type!=AudioType.WAV;
+            ((DownloadHandlerAudioClip)web.downloadHandler).compressed=!decoded && type!=AudioType.WAV;
             var operation=web.SendWebRequest();
             while(!operation.isDone)
             {
@@ -170,6 +177,31 @@ namespace Trilha
                 if(Btn(x,y+480,210,46,"Voltar")) Go(Page.Home);
                 return;
             }
+            if(pilotMenu)
+            {
+                var track=NoteSong;
+                Txt(x,y+119,475,48,track.Title,36,Cream,true);
+                if(noteSongs.Length>1 && Btn(x+485,y+123,205,39,"Trocar faixa  ›"))
+                {
+                    P.noteSong=noteSongs[(Array.IndexOf(noteSongs,track)+1)%noteSongs.Length].Key;
+                    records.Save();
+                }
+                Txt(x,y+177,690,32,$"Notas de pedal   ·   {track.Timing.bpm:0} a {track.Timing.bpm*1.24:0} BPM",21,Mint);
+                Txt(x,y+245,690,32,"Complete uma volta quando a nota chegar à marca.",21,Cream);
+                Txt(x,y+286,690,32,P.usb ? "Cada pulso do sensor vale uma volta." :
+                    "Pressione Espaço ou clique com o botão esquerdo para cada volta.",19,Sub);
+                Txt(x,y+332,690,32,"Ganhe uma estrela por repetição. A quinta nota perdida encerra o jogo.",19,Sub);
+                if(Btn(x,y+451,380,44,"Biblioteca e modos de cadência")) pilotMenu=false;
+                if(Btn(x+395,y+451,295,44,"Perfil · "+P.name)) OpenProfiles();
+                Txt(x,y+377,258,36,$"Sincronia da marca   {P.noteDelayMs:+0;-0;0} ms",18,Cream,true);
+                if(Btn(x+265,y+375,183,40,"Adiantar 10 ms")) SetNoteDelay(P.noteDelayMs-10);
+                if(Btn(x+459,y+375,183,40,"Atrasar 10 ms")) SetNoteDelay(P.noteDelayMs+10);
+                if(Btn(x,y+500,690,38,"Estúdio de marcação")) OpenStudio(track);
+                if(Btn(x,y+546,208,48,"Voltar")) Go(Page.Home);
+                if(Btn(x+228,y+546,462,48,"Jogar por notas",true))
+                    StartCoroutine(PrepareMusic(true));
+                return;
+            }
             if(Row(x,y+98,"Modo musical",P.sequence ? "Músicas em sequência" : "Música única"))
             {
                 P.sequence=!P.sequence; records.Save(); musicMessage="";
@@ -216,13 +248,19 @@ namespace Trilha
                 StartCoroutine(PrepareMusic());
         }
 
-        IEnumerator PrepareMusic()
+        void SetNoteDelay(int milliseconds)
+        {
+            P.noteDelayMs=Math.Clamp(milliseconds,-300,300);
+            records.Save();
+        }
+
+        IEnumerator PrepareMusic(bool byNotes=false,NeonSong chosen=null,PedalChart audition=null)
         {
             StopPreview();
             int request=++musicRequest;
             loadingMusic=true;
-            var selection=P.sequence ? songs.Where(s=>s.Configured).ToArray() : new[]{songs[selectedSong]};
-            var prepared=new NeonSet(P.sequence);
+            var selection=byNotes ? new[]{chosen ?? NoteSong} : P.sequence ? songs.Where(s=>s.Configured).ToArray() : new[]{songs[selectedSong]};
+            var prepared=new NeonSet(!byNotes && P.sequence);
             try
             {
                 foreach(var song in selection)
@@ -233,7 +271,7 @@ namespace Trilha
                         clip=Resources.Load<AudioClip>("Neon/"+song.Resource);
                     else
                     {
-                        yield return LoadFile(song,()=>request==musicRequest,c=>clip=c);
+                        yield return LoadFile(song,()=>request==musicRequest,c=>clip=c,byNotes);
                         if(request!=musicRequest)
                         {
                             if(clip) Destroy(clip);
@@ -250,10 +288,22 @@ namespace Trilha
                     yield return null;
                     if(request!=musicRequest) yield break;
                 }
-                prepared.Identify();
+                if(selection.Length==0) { musicMessage="Faixa indisponível."; yield break; }
+                currentMap=null;
+                practice=audition!=null;
+                if(byNotes)
+                {
+                    var track=selection[0];
+                    try { currentMap=audition ?? StudioMap.Read(StudioMap.PathFor(records.Folder,track,true)); }
+                    catch(Exception e) { musicMessage="Falha ao ler o mapa. "+e.Message; }
+                    if(currentMap==null && track.Key!=PedalChart.SongKey) yield break;
+                    if(currentMap!=null) prepared.Identify(StudioMap.Hash(JsonUtility.ToJson(currentMap)));
+                    else { currentMap=PedalChart.Load(); prepared.Identify(); }
+                }
+                else prepared.Identify();
                 activeSet=prepared;
                 prepared=null;
-                BeginNeon();
+                BeginNeon(byNotes);
             }
             finally
             {

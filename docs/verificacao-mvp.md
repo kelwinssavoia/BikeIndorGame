@@ -137,6 +137,16 @@ sandbox-exec -p '(version 1)(allow default)(deny network-outbound)' \
 
 O player de verificação inicia pelo menu, ajusta a cadência pelo scroll, captura a partida e verifica o BPM reproduzido a 42 e 72 RPM, a parada e retomada da música, a pausa da partida, a repetição da faixa, o ranking e o retorno à floresta. Usa perfis temporários. O resultado fica em `Builds/Verification/neon-check.txt`. A latência da TV, das caixas de som e do sensor montado na bicicleta precisa ser conferida no equipamento físico.
 
+### Piloto de notas
+
+A opção `-notasNeon` do player de verificação abre **Circuito Neon → Jogar por notas** e percorre *Blue (Da Ba Dee)* inteira. O teste alterna Espaço e clique esquerdo, segura uma tecla durante uma nota, pausa e retoma a faixa e confere a posição do áudio e o placar salvo após a quinta falha. Exercita também as duas pedaladas livres, a primeira estrela e a retomada acelerada depois do descanso. A captura e o resultado ficam em `Builds/Verification/blue-notas.png` e `Builds/Verification/blue-notas.txt`. O teste de regras também injeta pacotes BIKE1 para conferir a primeira volta, a repetição de um pacote e a chegada de vários contatos juntos.
+
+Para medir a sincronia do áudio, rode o player de verificação com `-sincroniaBlue /tmp/blue-audio` e execute `python3 Game/Verification/check_blue_sync.py /tmp/blue-audio` com FFmpeg, NumPy e SciPy disponíveis. O teste compara doze trechos captados do mixer com o MP3 original, incluindo retomadas a 125, 130 e 155 BPM. Aceita até 10 ms de desvio e exige correlação acima de 0,9.
+
+### Orla do modo por notas
+
+Em 11 de dezembro de 2026, o player de verificação no Apple M4 percorreu a primeira volta de *Blue* e iniciou a segunda a 130 BPM. A partida terminou com 137 acertos e 13.850 pontos. O teste verificou o ciclista articulado, o retorno à trilha e a restauração do céu. Em 1920 × 1080, 8.082 quadros ativos tiveram mediana de 16,7 ms e percentil 95 de 17,0 ms. Na conferência separada do mixer, o maior desvio absoluto entre os doze trechos e a gravação foi de 0,0 ms. [Captura da partida](imagens/orla-notas.jpg)
+
 ### Biblioteca de músicas
 
 O teste de regras percorre um ciclo completo na meta e com desvios de cadência. Para verificar o player, prepare uma pasta temporária com um arquivo de cada formato (MP3, OGG Vorbis e WAV, nessa ordem alfabética). A verificação usa amostras de 4,55 s a 120 BPM com início configurado em 0,25 s. Depois de gerar o player de verificação, execute:
@@ -146,3 +156,26 @@ O teste de regras percorre um ciclo completo na meta e com desvios de cadência.
 ```
 
 A verificação copia os arquivos para um perfil temporário, ouve e marca o BPM, reabre a configuração salva e mede a posição de reprodução após mudanças de faixa, subidas e descidas de andamento. O relatório fica em `resultado.txt` na pasta das amostras.
+
+### Perfis e trânsito da orla
+
+A opção `-perfisLocais` do player de verificação percorre criação, edição, cancelamento e troca a partir do piloto. Confere os dois modelos durante a partida, relê o perfil do disco e verifica a atribuição dos resultados. O relatório é salvo em `perfis.txt` ao lado do aplicativo de verificação.
+
+```sh
+unity command --project-path ./Game script run --file Verification/OrlaChecks.cs --entry OrlaChecks.Main
+```
+
+O teste inspeciona as cinco carrocerias importadas, as quatro regiões de contato dos pneus e as pinturas alternativas. Simula uma hora de tráfego com cadência variável, inclusive a passagem pela emenda do circuito, e mede o movimento da pelve e dos pés dos dois personagens a 100 RPM.
+
+### Estúdio de marcação
+
+O player de verificação aceita `-estudio` e trabalha com um arquivo de perfis temporário. Exercita marcação em reprodução e pausa, trechos livres, desfazer/refazer, persistência, ensaio, oficialização, seleção entre faixas e importação de WAV. Gera `estudio.txt` e capturas da linha do tempo e da trilha.
+
+Com `-sincroniaEstudio /caminho/para/capturas`, o player registra a saída do mixer depois de cinco reposicionamentos em *Blue*. Execute `python3 Game/Verification/check_studio_sync.py /caminho/para/capturas` com FFmpeg, NumPy e SciPy. O teste compara as amostras com o MP3 original a 50%, 75% e 100%, com tolerância de 10 ms e correlação mínima de 0,90.
+
+
+## Provador de uniformes da versão 0.3.0
+
+O teste de perfis no player macOS seleciona as quatro peças pelo controle, altera as cores, salva e relê o perfil do disco. Cancela uma segunda combinação e verifica que o outro perfil mantém o uniforme original. O teste de orla verifica as máscaras e os materiais de ambos os ciclistas nos modos de trilha, cadência e notas. O teste de migração abre um perfil anterior à personalização.
+
+[Provador no jogo](imagens/escolha-ciclista.jpg) · [Rosto masculino na pose de pedalada](imagens/rosto-ciclista.jpg)

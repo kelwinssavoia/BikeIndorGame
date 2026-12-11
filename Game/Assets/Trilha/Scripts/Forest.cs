@@ -2,13 +2,15 @@ using UnityEngine;
 
 namespace Trilha
 {
-    public sealed class Forest
+    public sealed partial class Forest
     {
         const int Count = 5;
         readonly Mesh[] chunks = new Mesh[Count];
         readonly Transform[] chunksAt = new Transform[Count];
         readonly int[] indices = new int[Count];
         readonly Geometry g = new Geometry();
+        readonly Mesh[] canopies=new Mesh[Count];
+        readonly Geometry leaves=new Geometry();
         readonly string[] trees =
         {
             "tree_pineRoundF",
@@ -38,8 +40,13 @@ namespace Trilha
 
         public Forest(Transform parent, Material mat)
         {
+            var foliage=new Material(Resources.Load<Shader>("SerraCanopy"));
+            foliage.SetTexture("_Atlas",Resources.Load<Texture2D>("Serra/Canopy"));
             for (int i = 0; i < Count; i++)
+            {
                 chunks[i] = Geometry.Attach(parent, "Bosque " + i, mat, out chunksAt[i]);
+                canopies[i]=Geometry.Attach(chunksAt[i],"Copas",foliage,out _);
+            }
         }
 
         public void Show(Course route, float distance)
@@ -66,7 +73,11 @@ namespace Trilha
         }
 
         static float Verge(float d, int side) => 3.69f + .19f * Mathf.Sin(d * .54f + side) + .12f * Mathf.Sin(d * .97f - side);
-        static float Shelf(float d, int side) => (side < 0 ? 8.85f : 10.8f) + 2.45f * Mathf.Sin(d * .075f + side) + .82f * Mathf.Cos(d * .19f);
+        static float Shelf(float d, int side)
+        {
+            float natural=(side < 0 ? 8.85f : 10.8f) + 2.45f * Mathf.Sin(d * .075f + side) + .82f * Mathf.Cos(d * .19f);
+            return side<0 ? Mathf.Lerp(natural,17.6f,YardShelf(d)) : natural;
+        }
         static float Bluff(float d) => 3.55f + 2.5f * Mathf.Sin(d * .061f) + .61f * Mathf.Sin(d * .19f);
         static float FarBank(float d) => 23.6f + 3.8f * Mathf.Sin(d * .061f + .4f) + 1.5f * Mathf.Cos(d * .14f);
         static float FarMeadow(float d) => 1.15f + 1.32f * Mathf.Sin(d * .063f) + .73f * Mathf.Sin(d * .13f);
@@ -214,6 +225,7 @@ namespace Trilha
             float Next(float a, float b) => a + (float)r.NextDouble() * (b - a);
             void Plant(string name, float d, float x, float size, float breadth = 1)
             {
+                if(Yard(index) && d-localStart>4 && d-localStart<60 && x < -4.65f && x > -16.5f) return;
                 if (size > 1 && Mathf.Abs(x) < 6)
                 {
                     var next = course.Ahead(d);
@@ -224,7 +236,22 @@ namespace Trilha
                 if(section.Kind==Challenge.Jaguar && Mathf.Abs(d-section.TreeStation)<3.6f && Mathf.Abs(x-section.AmbushBank*Section.TreeRootOffset)<2.4f) return;
                 var den=course.NextJaguar(d-3);
                 if (den.Gate-d < 14 && Mathf.Abs(x-den.AmbushBank*5.05f)<2.1f && size>1.8f) return;
-                g.Stamp(name, P(d, x, Floor(d, x) - .035f), new Vector3(size * breadth, size, size * breadth), Quaternion.Euler(0, Next(0, 360), 0));
+                var foot=P(d,x,Floor(d,x)-.035f);
+                float angle=Next(0,360);
+                bool fern=name=="Bush_1_E" || name=="Grass_2_D" || name=="grass_large";
+                if(fern || name.StartsWith("Tree_",System.StringComparison.Ordinal) || name.StartsWith("tree_",System.StringComparison.Ordinal))
+                {
+                    int variant=(fern ? 4 : name=="tree_pineRoundF" ? 0 : 2)+(angle>=180 ? 1 : 0);
+                    float height=size*(fern ? .45f : variant<2 ? 1.9f : 1.50f);
+                    var center=foot+Vector3.up*(height*.49f);
+                    var bearing=Quaternion.Euler(0,angle%40-20,0);
+                    float width=height*(fern ? .81f : variant<2 ? .37f : .52f)*breadth;
+                    var tile=new Rect((variant%2)*.5f+.001f,(.75f-.25f*(variant/2))+.0005f,.498f,.249f);
+                    leaves.Billboard(center,bearing*Vector3.right*width,Vector3.up*(height*.5f),tile);
+                    leaves.Billboard(center,bearing*Vector3.forward*width,Vector3.up*(height*.5f),tile);
+                    return;
+                }
+                g.Stamp(name,foot,new Vector3(size*breadth,size,size*breadth),Quaternion.Euler(0,angle,0));
             }
 
             for (int k = 0; k < Course.Length; k += 2)
@@ -377,6 +404,8 @@ namespace Trilha
                     if (feature.Index == slot && feature.Gate >= localStart && feature.Gate < localStart + Course.Length)
                         Obstacle(feature);
                 }
+            leaves.Apply(canopies[(index%Count+Count)%Count]);
+            DrawYard(index);
             g.Apply(mesh);
         }
 

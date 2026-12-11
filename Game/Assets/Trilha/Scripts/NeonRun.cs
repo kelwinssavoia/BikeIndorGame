@@ -52,13 +52,19 @@ namespace Trilha
                 else streakTicks = 0;
             }
             if (Finished) until = CountIn + judgedTicks / (double)TicksPerSecond;
-            double dt = until - Time;
+            double elapsed=until-Time;
+            Move(until,rpm);
+            // Filter short sensor fluctuations. A confirmed stop holds the recording immediately.
+            MusicBpm = rpm == 0 ? 0 : 2 * rpm + (MusicBpm - 2 * rpm) * Math.Exp(-elapsed / .32);
+        }
+
+        public void Move(double until,float rpm)
+        {
+            double dt = Math.Max(0,until-Time);
             double cruise = Ride.SpeedFor(rpm);
             double decay = Math.Exp(-2.5 * dt);
             Distance += cruise * dt + (Speed - cruise) * (1 - decay) / 2.5;
             Speed = cruise + (Speed - cruise) * decay;
-            // Filter short sensor fluctuations. A confirmed stop holds the recording immediately.
-            MusicBpm = rpm == 0 ? 0 : 2 * rpm + (MusicBpm - 2 * rpm) * Math.Exp(-dt / .32);
             Time = until;
         }
     }

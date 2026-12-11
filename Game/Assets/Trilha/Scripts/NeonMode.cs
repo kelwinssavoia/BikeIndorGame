@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Trilha
 {
     public sealed partial class TrailGame
     {
-        NeonCity city;
+        NeonCity city, cadenceCity, notesCity;
         NeonMusic neonMusic;
         NeonRun neon;
         bool neonPaused;
@@ -15,31 +16,45 @@ namespace Trilha
         static readonly Color NightInk=new Color32(21,17,40,238), Ice=new Color32(105,244,229,255),
             Pink=new Color32(255,125,172,255), Lilac=new Color32(199,189,220,255);
 
-        void BeginNeon()
+        PedalNotes notes;
+        PedalChart currentMap;
+        bool practice;
+        InputAction notePress;
+        double inputSince;
+        int NeonRules => notes==null ? NeonRun.Version : PedalNotes.Rules;
+        int NeonScore => notes==null ? neon.Score : notes.Score;
+        double SceneBeat => notes==null ? neonMusic.Beat : notes.BeatAt(notes.MarkerTime(neon.Time));
+
+        void BeginNeon(bool byNotes=false)
         {
-            city ??= new NeonCity(transform);
+            city = byNotes ? (notesCity ??= new NeonCity(transform,true)) : (cadenceCity ??= new NeonCity(transform));
             neonMusic ??= new NeonMusic(gameObject);
             neonMusic.Select(activeSet);
             Go(Page.Neon);
             trailScenery.SetActive(false);
-            city.Show(true);
+            city.Show(true,cam);
             cyclist.Restore();
+            if(byNotes) cyclist.ShowNightKit(true);
+            else cyclist.ShowCadenceKit();
+            cyclist.DrawBoulevard(0,0,0);
             visorSurface.enabled=false;
             if(rearCamera) rearCamera.enabled=false;
             sounds.Air(false,0,0,0);
-            NeonCity.LightNight();
+            city.LightNight();
             sim=new SimPedal();
             neon=new NeonRun(activeSet.Tempo);
+            var track=activeSet.At(0,out _);
+            notes=byNotes ? new PedalNotes(currentMap,track.Song.Timing,track.Beats,P.noteDelayMs) : null;
             neonRpm=0;
             neonPauses=0;
             saved=neonPaused=false;
             latest=null;
-            previousBest=records.Best(Result.NeonGroup(NeonRun.Version,P.usb,activeSet.Key),P.id);
+            previousBest=records.Best(Result.NeonGroup(NeonRules,P.usb,activeSet.Key),P.id);
             if(P.usb && !usb.Connected)
                 HoldNeon("Aguardando conexão com o sensor USB.");
             else
                 ResumeNeon();
-            city.Draw(neon,cam,neonMusic.Beat);
+            city.Draw(neon,cam,SceneBeat);
         }
 
         void HoldNeon(string reason)
@@ -48,6 +63,7 @@ namespace Trilha
             neonPaused=true;
             neonReason=reason;
             neonPauses++;
+            StopNoteInput();
             neonMusic.Stop();
             selected=0;
         }
@@ -58,24 +74,56 @@ namespace Trilha
             neonPaused=false;
             sensorGeneration=usb.Stream.Generation;
             selected=0;
+            if(notes!=null)
+            {
+                notes.Resume();
+                neonMusic.StartNotes(neon.Time,notes,P.muted);
+                inputSince=neon.Time;
+                if(P.usb) usb.Stream.PedalPulse+=ReceiveNotePulse;
+                else
+                {
+                    notePress=new InputAction(type:InputActionType.Button);
+                    notePress.AddBinding("<Keyboard>/space");
+                    notePress.AddBinding("<Mouse>/leftButton");
+                    notePress.performed+=PressNote;
+                    notePress.Enable();
+                }
+                return;
+            }
             neonMusic.StartAt(neon.Time,neon.Time<NeonRun.CountIn ? -4+neon.Time*110/60 : neonMusic.Beat,P.muted);
+        }
+
+        void PressNote(InputAction.CallbackContext press) => ReceiveNotePulse(press.time);
+
+        void ReceiveNotePulse(double realTime)
+        {
+            double at=neonMusic.TimeOfInput(realTime);
+            if(!saved && !neonPaused && at>=inputSince) notes.Pulse(notes.MarkerTime(at));
+        }
+
+        void StopNoteInput()
+        {
+            usb.Stream.PedalPulse-=ReceiveNotePulse;
+            notePress?.Dispose();
+            notePress=null;
         }
 
         void EndNeon(string reason)
         {
             if(saved) return;
             saved=true;
+            StopNoteInput();
             neonMusic.Stop();
             latest=new Result
             {
-                neon=true, rules=NeonRun.Version, profile=P.id, ended=DateTime.UtcNow.ToString("o"),
-                musicKey=activeSet.Key, musicTitle=activeSet.Title,
-                reason=reason, usb=P.usb, points=neon.Score, bestCombo=neon.BestStreak, cleared=neon.Goals,
-                meters=(float)neon.Distance, seconds=(float)neon.Time, pauses=neonPauses, pulses=P.pulses,
+                neon=true, rules=NeonRules, profile=P.id, ended=DateTime.UtcNow.ToString("o"),
+                musicKey=activeSet.Key, musicTitle=notes==null ? activeSet.Title : activeSet.Title+" · Notas",
+                reason=reason, usb=P.usb, points=NeonScore, bestCombo=notes?.BestCombo ?? neon.BestStreak, cleared=notes?.Hits ?? neon.Goals,
+                meters=(float)neon.Distance, seconds=(float)neon.Time, pauses=neonPauses, pulses=notes==null ? P.pulses : 1,
+                stars=notes?.Stars ?? 0, completedLaps=(notes?.Lap ?? 1)-1, freeTurns=notes?.FreeTurns ?? 0, noteErrors=notes?.Errors ?? 0,
                 scrollStep=P.sensitivity
             };
-            records.Data.results.Add(latest);
-            records.Save();
+            if(!practice) { records.Data.results.Add(latest); records.Save(); }
             selected=0;
         }
 
@@ -92,21 +140,33 @@ namespace Trilha
                 HoldNeon("Pausa manual");
             else
             {
-                ReadSimPedal();
-                neonRpm=Rhythm;
                 double now=neonMusic.Position;
                 if(now-neon.Time>1)
                     HoldNeon("A reprodução foi interrompida.");
                 else
                 {
                     float dt=(float)Math.Max(0,now-neon.Time);
-                    neon.Advance(now,neonRpm);
-                    neonMusic.Update(neon.MusicBpm);
+                    if(notes!=null)
+                    {
+                        double marker=notes.MarkerTime(now);
+                        neonRpm=notes.Cadence(marker);
+                        notes.Expire(marker-(P.usb ? .13 : 0));
+                        neon.Move(now,neonRpm);
+                        if(notes.Failed) EndNeon($"Você perdeu {PedalNotes.ErrorLimit} notas.");
+                        else if(notes.CompleteLap(now)) neonMusic.ScheduleNoteLap(now,notes);
+                    }
+                    else
+                    {
+                        ReadSimPedal();
+                        neonRpm=Rhythm;
+                        neon.Advance(now,neonRpm);
+                        neonMusic.Update(neon.MusicBpm);
+                    }
                     cyclist.DrawBoulevard(neonRpm,(float)neon.Speed,dt);
                     if(neon.Finished) EndNeon("Oito segundos fora da faixa de pontuação.");
                 }
             }
-            city.Draw(neon,cam,neonMusic.Beat);
+            city.Draw(neon,cam,SceneBeat);
         }
 
         void NeonScreen()
@@ -117,24 +177,31 @@ namespace Trilha
                 Box(x,y,560,374,NightInk);
                 Box(x,y,560,3,Ice);
                 Txt(x+28,y+18,505,28,"CIRCUITO NEON",18,Ice,true);
-                Txt(x+28,y+48,505,60,saved ? $"{neon.Score:N0} PONTOS" : "EM PAUSA",50,Color.white,false,true);
+                Txt(x+28,y+48,505,60,saved ? $"{NeonScore:N0} PONTOS" : "EM PAUSA",50,Color.white,false,true);
                 Txt(x+28,y+114,505,32,saved ? latest.reason : neonReason,21,Lilac);
                 if(saved)
                 {
-                    Txt(x+28,y+152,505,30,$"{neon.InZone:0.0} s na meta   ·   Melhor sequência {neon.BestStreak} s",19,Ice);
-                    Txt(x+28,y+188,505,30,neon.Score>previousBest ? "Novo recorde pessoal" : $"Recorde pessoal   {previousBest:N0} pts",20,Pink,true);
-                    if(Btn(x+28,y+244,504,46,"Pedalar de novo",true)) BeginNeon();
-                    if(Btn(x+28,y+300,504,46,"Voltar ao menu")) Go(Page.Home);
+                    Txt(x+28,y+152,505,30,notes!=null ? $"{notes.Stars}/6 estrelas   ·   {notes.Multiplier}×   ·   {notes.Hits} notas   ·   {notes.FreeTurns} livres" : $"{neon.InZone:0.0} s na meta   ·   Melhor sequência {neon.BestStreak} s",19,Ice);
+                    Txt(x+28,y+188,505,30,practice ? "Ensaio do rascunho" : NeonScore>previousBest ? "Novo recorde pessoal" : $"Recorde pessoal   {previousBest:N0} pts",20,Pink,true);
+                    if(notes!=null) NoteStars(x+178,y+210);
+                    if(Btn(x+28,y+244,504,46,"Pedalar de novo",true)) BeginNeon(notes!=null);
+                    if(Btn(x+28,y+300,504,46,practice ? "Voltar ao estúdio" : "Voltar ao menu"))
+                    { if(practice) OpenStudio(studioSong); else Go(Page.Home); }
                 }
                 else
                 {
-                    Txt(x+28,y+158,505,29,$"{neon.Score:N0} pts   ·   {Duration((float)neon.Time)}",20,Ice);
+                    Txt(x+28,y+158,505,29,$"{NeonScore:N0} pts   ·   {Duration((float)neon.Time)}",20,Ice);
                     if((!P.usb || usb.Connected) && Btn(x+28,y+238,504,46,"Continuar",true)) ResumeNeon();
-                    if(Btn(x+28,y+298,504,46,"Encerrar e salvar")) EndNeon("Encerrado pelo ciclista.");
+                    if(Btn(x+28,y+298,504,46,practice ? "Encerrar ensaio" : "Encerrar e salvar")) EndNeon("Encerrado pelo ciclista.");
                 }
                 return;
             }
 
+            if(notes!=null)
+            {
+                NoteScreen();
+                return;
+            }
             double beat=neonMusic.Beat;
             int wholeBeat=Math.Max(0,(int)Math.Floor(beat));
             string songName=activeSet.At(wholeBeat,out _).Song.Title;
@@ -146,7 +213,7 @@ namespace Trilha
 
             Box(W-265,26,233,77,NightInk);
             Txt(W-246,31,193,26,"PONTOS",15,Lilac,true);
-            Txt(W-246,52,194,46,$"{neon.Score:N0}",40,Color.white,true,true,TextAnchor.MiddleRight);
+            Txt(W-246,52,194,46,$"{NeonScore:N0}",40,Color.white,true,true,TextAnchor.MiddleRight);
             float railW=574, railX=(W-railW)*.5f, railY=H-108;
             Box(railX,railY,railW,84,NightInk);
             float strike=railX+102;

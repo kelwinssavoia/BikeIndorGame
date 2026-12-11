@@ -9,6 +9,7 @@ Shader "Trilha/Serra e nuvens"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            TEXTURE2D(_ValleyPhoto); SAMPLER(sampler_ValleyPhoto);
             float4 _TrailSun,_TrailSunColor,_TrailZenith,_TrailHorizon,_TrailClimate,_TrailClock;
             struct V {float4 pos:SV_POSITION;float3 dir:TEXCOORD0;};
             V vert(float4 p:POSITION){V o;o.pos=TransformObjectToHClip(p.xyz);o.dir=p.xyz;return o;}
@@ -42,6 +43,14 @@ Shader "Trilha/Serra e nuvens"
                     tone*=.91+.10*hills(az,13+layer,layer+29);
                     c=lerp(c,tone,1-smoothstep(height-.0015,height+.0015,d.y));
                 }
+                float2 panorama=float2(.53+az/6.283185,.5+asin(clamp(d.y,-1,1))/3.14159);
+                float3 photo=SAMPLE_TEXTURE2D(_ValleyPhoto,sampler_ValleyPhoto,panorama).rgb;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                photo=LinearToSRGB(photo);
+                #endif
+                float3 dusk=lerp(float3(.98,1.0,1.01),float3(.25,.36,.57),night);
+                float3 atmosphere=lerp(photo*dusk,_TrailHorizon.rgb,rain*.4);
+                c=lerp(c,atmosphere,(.78-.40*night)*smoothstep(-.10,.10,d.y));
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c=SRGBToLinear(saturate(c));
                 #endif

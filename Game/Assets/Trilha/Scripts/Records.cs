@@ -6,13 +6,18 @@ using UnityEngine;
 
 namespace Trilha
 {
+    public enum RiderCharacter { Man, Woman }
+
     [Serializable]
     public sealed class Profile
     {
         public string id = Guid.NewGuid().ToString("N"), name = "Ciclista";
         public int avatar, comfort = 60, pulses = 1, sensitivity = 5, difficulty, firstRegion;
         public bool usb, free, muted, sequence;
-        public string neonSong;
+        public RiderCharacter character;
+        public RiderKit kit;
+        public string neonSong, noteSong;
+        public int noteDelayMs;
         public string[] keys, pad;
     }
 
@@ -26,7 +31,7 @@ namespace Trilha
         public float meters, seconds;
         public bool neon;
         public string musicKey, musicTitle;
-        public int points, bestCombo;
+        public int points, bestCombo, stars, completedLaps, freeTurns, noteErrors;
         public float RankingValue => neon ? points : meters;
         public string Category => neon ? NeonGroup(rules, usb, musicKey) : Group(seed, rules, difficulty, free, usb, firstRegion);
 

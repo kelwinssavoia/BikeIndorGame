@@ -23,6 +23,8 @@ namespace Trilha
         readonly StringBuilder line = new StringBuilder(80);
         bool discard, baseline;
         uint clock, counter;
+        double deviceOrigin;
+        public event Action<double> PedalPulse;
         public float LastSeen { get; private set; } = -100;
         public float PerMinute { get; private set; }
         public int Generation { get; private set; }
@@ -71,6 +73,23 @@ namespace Trilha
             {
                 baseline = false;
                 Generation++;
+            }
+
+            // BIKE1 samples the counter every 100 ms. Reconstruct each new contact,
+            // including the very first turn (its period is still zero).
+            double reportedAt=ms*.001;
+            if(!baseline) deviceOrigin=now-reportedAt;
+            else
+            {
+                deviceOrigin=Math.Min(deviceOrigin,now-reportedAt);
+                uint added=n-counter;
+                if(PedalPulse!=null && added>0 && added<=16)
+                {
+                    double last=deviceOrigin+reportedAt-Math.Min(.05,(ms-clock)*.0005);
+                    double spacing=interval*.000001;
+                    for(int i=(int)added-1;i>=0;i--)
+                        PedalPulse(last-i*spacing);
+                }
             }
 
             if (!baseline || p[4] == "0")

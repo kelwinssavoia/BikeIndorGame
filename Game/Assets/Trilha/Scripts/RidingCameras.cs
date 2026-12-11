@@ -83,6 +83,8 @@ namespace Trilha
         void OnDestroy()
         {
             if(mirror) {rearCamera.targetTexture=null; mirror.Release(); Destroy(mirror);}
+            if(outfitImage) {outfitCamera.targetTexture=null; outfitImage.Release(); Destroy(outfitImage);}
+            if(outfitDisplay) Destroy(outfitDisplay);
             ragdoll?.Dispose();
             if (visor) Destroy(visor);
         }

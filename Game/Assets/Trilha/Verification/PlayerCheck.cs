@@ -13,7 +13,7 @@ namespace Trilha
     public sealed partial class TrailGame
     {
         public void StartPlayerCheck() => StartCoroutine(CheckFrames());
-        IEnumerator CheckNeonPlayer(string folder, Mouse mouse, Gamepad pad)
+        IEnumerator CheckNeonPlayer(string folder, Mouse mouse, Gamepad pad, bool byNotes)
         {
             yield return new WaitForSecondsRealtime(.6f);
             InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadDown));
@@ -23,6 +23,14 @@ namespace Trilha
             InputSystem.QueueStateEvent(pad,new GamepadState());
             yield return null;
             if(page!=Page.Music) throw new InvalidOperationException("Biblioteca ausente no menu");
+            if(!byNotes)
+            {
+                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+                yield return null;
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                yield return null;
+                if(pilotMenu) throw new InvalidOperationException("Biblioteca de cadência inacessível");
+            }
             // The last button starts the selected music. Navigate and submit through
             // the same repaint/input cycle as a player using the controller.
             InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadUp));
@@ -34,6 +42,11 @@ namespace Trilha
             float startLimit=Time.realtimeSinceStartup+10;
             while(loadingMusic && Time.realtimeSinceStartup<startLimit) yield return null;
             if(page!=Page.Neon) throw new InvalidOperationException("Circuito Neon ausente no menu");
+            if(byNotes)
+            {
+                yield return CheckNotePlayer(folder,mouse);
+                yield break;
+            }
             for(int i=0;i<20 && Rhythm<55;i++)
             {
                 mouse.MakeCurrent();
@@ -78,6 +91,109 @@ namespace Trilha
             Application.Quit();
         }
 
+        IEnumerator ResumeUnattendedNotes(List<float> frameTimes)
+        {
+            while(page==Page.Neon && !saved)
+            {
+                if(neonPaused && neonReason=="A janela perdeu o foco.") ResumeNeon();
+                else if(!neonPaused && neon.Time>notes.FirstNoteBeat) frameTimes.Add(Time.unscaledDeltaTime*1000);
+                yield return null;
+            }
+        }
+
+        IEnumerator CheckNotePlayer(string folder,Mouse mouse)
+        {
+            if(notes==null) throw new InvalidOperationException("Piloto de notas ausente");
+            var frameTimes=new List<float>(12000);
+            var skin=GetComponentsInChildren<SkinnedMeshRenderer>().First(r=>r.sharedMaterial.shader.name=="Trilha/Acabamento noturno");
+            if(skin.bones.Length<20 || !skin.sharedMaterial.shader.isSupported || RenderSettings.skybox.shader.name!="Trilha/Horizonte da orla")
+                throw new InvalidOperationException("Ciclista ou horizonte da orla ausente");
+            StartCoroutine(ResumeUnattendedNotes(frameTimes));
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder,"orla-largada.png"));
+            var kb=InputSystem.AddDevice<Keyboard>();
+            var song=activeSet.At(0,out _);
+            int firstLapCount=notes.Times.Length, freeIndex=0;
+            for(int i=0;i<firstLapCount;i++)
+            {
+                if(freeIndex<notes.FreeSectionCount && notes.Times[i]>notes.FreeEnd(freeIndex))
+                {
+                    while(neon.Time<notes.FreeStart(freeIndex)+.5) yield return null;
+                    InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left));
+                    yield return null;
+                    InputSystem.QueueStateEvent(mouse,new MouseState());
+                    yield return null;
+                    if(notes.FreeTurns!=++freeIndex) throw new InvalidOperationException("Pedalada livre sem ponto");
+                }
+                while(neon.Time<notes.Times[i] && !saved) yield return null;
+                if(saved) throw new InvalidOperationException("Faixa encerrada antes da última nota");
+                if(i==2)
+                {
+                    // Hold through a target. A held button must produce exactly one contact.
+                    int hits=notes.Hits;
+                    while(neon.Time<notes.Times[i]+.19) yield return null;
+                    if(notes.Hits!=hits || notes.Combo!=0) throw new InvalidOperationException("Nota sem pulso");
+                    InputSystem.QueueStateEvent(kb,new KeyboardState());
+                    yield return null;
+                    continue;
+                }
+                if(i==3)
+                {
+                    HoldNeon("Teste de pausa");
+                    double frozen=neon.Time;
+                    yield return new WaitForSecondsRealtime(.45f);
+                    if(neon.Time!=frozen) throw new InvalidOperationException("Pausa com notas em movimento");
+                    ResumeNeon();
+                    while(neonMusic.TimeOfInput(Time.realtimeSinceStartupAsDouble)<frozen+.01) yield return null;
+                }
+                bool click=i%2==0;
+                if(click) InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left));
+                else InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Space));
+                yield return null;
+                if(click) InputSystem.QueueStateEvent(mouse,new MouseState());
+                else if(i!=1) InputSystem.QueueStateEvent(kb,new KeyboardState());
+                yield return null;
+                if(i==5 || i==70)
+                {
+                    double expected=notes.ClipLead+neon.Time-notes.RecordingStart;
+                    if(!GetComponents<AudioSource>().Any(v=>v.isPlaying && v.clip==song.Clip &&
+                        Math.Abs(v.time-expected)<.13 && v.pitch==1))
+                        throw new InvalidOperationException("Áudio e mapa de notas fora de sincronia");
+                    if(i==70) ScreenCapture.CaptureScreenshot(Path.Combine(folder,"blue-notas.png"));
+                }
+            }
+            double end=notes.End;
+            while(neon.Time<end+.4 && !saved) yield return null;
+            if(saved || notes.Stars!=1 || notes.Errors!=1 || notes.FreeTurns!=2 || notes.Hits!=firstLapCount-1)
+                throw new InvalidOperationException($"Virada de estrela: {notes.Hits}/{firstLapCount}, {notes.Errors} erros");
+            HoldNeon("Pausa no descanso");
+            double pause=neon.Time;
+            yield return new WaitForSecondsRealtime(.3f);
+            if(neon.Time!=pause) throw new InvalidOperationException("Descanso correu na pausa");
+            ResumeNeon();
+            while(neon.Time<notes.Times[0]) yield return null;
+            InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Space));
+            yield return null;
+            InputSystem.QueueStateEvent(kb,new KeyboardState());
+            yield return new WaitForSecondsRealtime(.15f);
+            double secondPosition=notes.ClipLead+(neon.Time-notes.RecordingStart)*notes.Rate;
+            bool synced=GetComponents<AudioSource>().Any(v=>v.clip==song.Clip && v.isPlaying &&
+                Math.Abs(v.pitch-1.04)<.001 && Math.Abs(v.time-secondPosition)<.13);
+            if(!synced || notes.Hits!=firstLapCount) throw new InvalidOperationException("Segunda volta fora de sincronia");
+            float deadline=Time.realtimeSinceStartup+10;
+            while(!saved && Time.realtimeSinceStartup<deadline) yield return null;
+            if(!saved || latest.stars!=1 || latest.noteErrors!=5 || latest.freeTurns!=2 || latest.completedLaps!=1 ||
+                latest.rules!=PedalNotes.Rules || latest.points!=notes.Score)
+                throw new InvalidOperationException("Resultado da tentativa por estrelas");
+            Go(Page.Home);
+            if(skin.gameObject.activeInHierarchy || RenderSettings.skybox.shader.name=="Trilha/Horizonte da orla" || !trailScenery.activeSelf)
+                throw new InvalidOperationException("O visual da orla permaneceu na trilha");
+            frameTimes.Sort();
+            File.WriteAllText(Path.Combine(folder,"blue-notas.txt"),
+                $"{notes.Hits} notas, {notes.Score} pontos. Estrela, trechos livres, descanso, pausa, áudio acelerado, derrota e retorno à trilha passaram. " +
+                $"{Screen.width}×{Screen.height}, {frameTimes.Count} quadros ativos, mediana {frameTimes[frameTimes.Count/2]:F1} ms, P95 {frameTimes[(int)(frameTimes.Count*.95f)]:F1} ms.");
+            Application.Quit();
+        }
+
         IEnumerator CheckFrames()
         {
             // Isolate the exercise from every real profile, including the save on quit.
@@ -86,6 +202,7 @@ namespace Trilha
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             records = new Records(folder);
             Controls.Prepare(P);
+            ApplyCharacter();
             string report = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "player-check.txt"));
             if (Application.isEditor)
                 report = Path.Combine(folder, "player-check.txt");
@@ -107,6 +224,28 @@ namespace Trilha
             bool lowShot = false, recoveredCadence = false;
             bool watchShot=false, leapShot=false, curveShot=false, rampShot=false, standingSeen=false, closed=false, opened=false;
             string[] args=Environment.GetCommandLineArgs();
+            int studioProbe=Array.IndexOf(args,"-sincroniaEstudio");
+            if(studioProbe>=0 && studioProbe+1<args.Length)
+            {
+                yield return CheckStudioAudio(args[studioProbe+1]);
+                yield break;
+            }
+            if(Array.IndexOf(args,"-estudio")>=0)
+            {
+                yield return CheckStudio(Path.GetDirectoryName(report));
+                yield break;
+            }
+            if(Array.IndexOf(args,"-perfisLocais")>=0)
+            {
+                yield return CheckProfiles(pad,Path.GetDirectoryName(report));
+                yield break;
+            }
+            int audioProbe=Array.IndexOf(args,"-sincroniaBlue");
+            if(audioProbe>=0 && audioProbe+1<args.Length)
+            {
+                yield return CheckBlueAudio(args[audioProbe+1]);
+                yield break;
+            }
             int library=Array.IndexOf(args,"-neonBiblioteca");
             if(library>=0 && library+1<args.Length)
             {
@@ -119,9 +258,10 @@ namespace Trilha
                 yield return GuideNeon(mouse,args[guide+1]);
                 yield break;
             }
-            if(Array.IndexOf(args,"-circuitoNeon")>=0)
+            bool byNotes=Array.IndexOf(args,"-notasNeon")>=0;
+            if(byNotes || Array.IndexOf(args,"-circuitoNeon")>=0)
             {
-                yield return CheckNeonPlayer(Path.GetDirectoryName(report),mouse,pad);
+                yield return CheckNeonPlayer(Path.GetDirectoryName(report),mouse,pad,byNotes);
                 yield break;
             }
             if(Array.IndexOf(args,"-trilhaQuedas")>=0)

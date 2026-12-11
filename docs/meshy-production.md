@@ -107,3 +107,61 @@ O mesmo rig quadrúpede recebeu quatro clipes da biblioteca Meshy. O primeiro co
 Os quatro modelos foram gerados com Meshy T2 e texturizados em 2K com Meshy 7. A corrida do veado usa a animação quadrúpede Deer-Run da biblioteca do Meshy, aplicada ao seu rig. O voo da arara e o movimento da cobra são animados no jogo. Os identificadores de origem estão em [source.json](../art/generated/fauna-v7/source.json). A preparação offline usa bake_wildlife.py para as quatro malhas e bake_deer_gait.py no Blender para as 24 poses do veado. A etapa consumiu 69 créditos, sendo 60 pelos modelos texturizados e 9 pela verificação de rig, rig e animação do veado.
 
 O saldo medido caiu de 1.707 para 1.638. Com os 63 créditos já usados na onça, o gasto acumulado dentro do orçamento de 1.000 chegou a 132 créditos.
+
+## Orla do modo por notas
+
+Os cinco modelos da orla usam geometria Meshy T2.5 e textura Meshy 7 em 2K. O Unity usa cor e normais em 2K e máscaras de rugosidade e metal em 1K. Os FBX e mapas estão em `Game/Assets/Trilha/Resources/Neon/Orla`. O jogo posiciona os membros do ciclista em função do selim, do guidão e do movimento do pedivela.
+
+| Peça | Geometria Meshy | Textura Meshy |
+| --- | --- | --- |
+| Cupê | `01a265d8-9ae6-71fa-b20e-1a81acc2f54b` | `01a265da-3def-776d-af89-54bb47777f1a` |
+| Perua | `01a265d8-b32c-729b-93ad-86382b3c4e5c` | `01a265da-6b1e-74c5-90f8-5fa21aa2cd01` |
+| Ciclista | `01a265d8-e9fb-7525-9788-29ff20357964` | `01a265da-4f8b-76e2-9036-f61efded13ec` |
+| Cinema | `01a265e5-3359-7380-9f41-d34ff0c736fe` | `01a265e6-312a-778f-84fb-64311e924f31` |
+| Hotel | `01a265e5-47e5-767f-80d4-fc154306093d` | `01a265e6-402a-711d-89ec-96ce544e859e` |
+
+A verificação bípede `01a265db-456a-71a0-ba9b-93984fdcbfcc` e o rig `01a265db-bb56-7652-8582-6c6116db87f6` custaram 6 créditos. As cinco geometrias e suas texturas custaram 75. O saldo passou de 1.638 para 1.557. Dos 1.500 créditos autorizados para esta etapa, restam 1.419.
+
+A orla usa fotografias e superfícies CC0 do Poly Haven. O panorama também fornece os reflexos dos veículos. [Shanghai Bund](https://polyhaven.com/a/shanghai_bund), [Asphalt 04](https://polyhaven.com/a/asphalt_04), [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall), [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) e [Palm Tree Bark](https://polyhaven.com/a/palm_tree_bark).
+
+Os interiores das vitrines são projeções de quatro ambientes fotografados. [Warm Restaurant Night](https://polyhaven.com/a/warm_restaurant_night), [Comfy Cafe](https://polyhaven.com/a/comfy_cafe), [Cinema Lobby](https://polyhaven.com/a/cinema_lobby) e [Lythwood Lounge](https://polyhaven.com/a/lythwood_lounge).
+
+## Perfis e frota da orla
+
+A ciclista e os quatro veículos adicionais usam a mesma combinação T2.5 e Meshy 7 em 2K. A perua da primeira versão saiu da frota. Os dez carros em circulação usam cinco carrocerias, com quatro pinturas alternativas. O hatch usa a lateral com as duas caixas de roda completas, espelhada na preparação do FBX. [Frota vista dos dois lados no Unity](imagens/frota-orla.jpg)
+
+| Peça | Geometria Meshy | Textura Meshy |
+| --- | --- | --- |
+| Ciclista mulher | `01a265f4-1555-7650-ab8f-d1a79c9e75e7` | `01a265f4-cfbb-74ae-b05f-a8791c5c6cff` |
+| Hatch | `01a265f6-ef61-7036-b994-0767e1259902` | `01a265f8-6f57-74d8-9339-4d71d41c76aa` |
+| Sedã | `01a265f6-fb98-727d-8435-c955f3e1815f` | `01a265f8-54ce-730a-914e-cfacdbefe4b6` |
+| Picape | `01a265f7-3af6-72d5-abbe-2ba690da51a5` | `01a265f8-1be8-70c0-9286-ee38ea0fc170` |
+| Crossover | `01a265f7-1506-72e3-bb39-d84e5268e95f` | `01a265f8-2d39-7763-9bfd-df12895573f1` |
+
+A verificação bípede da ciclista tem o ID `01a265f5-c134-707b-9b90-b6322b944310` e o rig tem o ID `01a265f6-1fb2-750a-9beb-e9062fb2776b`. Os dois personagens usam pesos suavizados na bermuda e mantêm a pelve apoiada no selim no modo por notas.
+
+A ampliação consumiu 81 créditos, dos quais 60 foram para a frota e 21 para a ciclista com rig. O saldo da conta passou de 1.557 para 1.476. Com a primeira versão da orla, o uso acumulado é de 162 dos 1.500 créditos autorizados, restando 1.338 para o projeto.
+
+## Ramal ferroviário da trilha
+
+A locomotiva e a estação usam geometria T2.5 de 15 mil triângulos e texturas PBR Meshy 7 em 2K. O Unity importa cor e normais em 2K e o mapa de metal e rugosidade em 1K. Os dois modelos, posicionados fora das faixas jogáveis, custaram 30 créditos. A conta passou de 1.476 para 1.446. O uso acumulado do orçamento de 1.500 é de 192 créditos, com 1.308 disponíveis para o projeto.
+
+| Modelo | Geometria | Textura |
+| --- | --- | --- |
+| Locomotiva | `01a26616-5967-763b-adfc-d88e092d1ce4` | `01a26617-dd47-7075-8564-6b540ccad079` |
+| Estação | `01a26616-6705-764a-8038-6049984898c3` | `01a26617-494d-746d-965d-e86ec6f47aac` |
+
+As copas e a vegetação rasteira usam vistas renderizadas no Blender a partir de três modelos do Poly Haven. O céu usa um panorama fotográfico e o corte da encosta usa uma superfície de rocha da mesma biblioteca. [Pinheiro](https://polyhaven.com/a/pine_tree_01), [árvore de pequeno porte](https://polyhaven.com/a/tree_small_02), [samambaia](https://polyhaven.com/a/fern_02), [panorama](https://polyhaven.com/a/kloofendal_48d_partly_cloudy), [rocha](https://polyhaven.com/a/rock_face_03) e [licença CC0](https://polyhaven.com/license).
+
+## Ciclista masculino e uniformes da versão 0.3.0
+
+O novo modelo masculino usa geometria T2.5 com alvo de 30 mil triângulos, textura PBR Meshy 7 em 2K e esqueleto Mixamo. O acabamento no Blender fixou o rosto e o capacete ao osso da cabeça e estabilizou o tecido junto ao selim. Cada personagem tem uma máscara própria de quatro canais para personalizar o uniforme.
+
+| Etapa | ID Meshy | Créditos |
+| --- | --- | ---: |
+| Geometria | `01a26677-ea22-71f4-be3c-643fc050dae0` | 5 |
+| Textura | `01a26678-c6d4-7523-952d-013f406632ad` | 10 |
+| Verificação do esqueleto | `01a26679-691a-70c2-ba26-2fbdab2a26cf` | 1 |
+| Rig bípede | `01a26679-95e0-7680-ae7b-c3e90312e1d7` | 5 |
+
+O saldo da conta passou de 1.446 para 1.425 créditos. Esta revisão consumiu 21 créditos. O projeto utilizou 213 dos 1.500 autorizados.

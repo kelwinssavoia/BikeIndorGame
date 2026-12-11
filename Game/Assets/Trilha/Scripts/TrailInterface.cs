@@ -12,6 +12,11 @@ namespace Trilha
         int selected, buttonIndex, buttonCount, editBinding = -1, historyPage, profilePage;
         bool pressed, padBindings, showRank;
         string draft = "", historyCategory;
+        Page profilesReturn;
+        bool creatingProfile;
+        int draftEmblem;
+        RiderCharacter draftCharacter;
+        RiderKit draftKit;
         Font body, display;
         Texture2D mountainMark;
         GUIStyle textStyle, fieldStyle;
@@ -80,6 +85,8 @@ namespace Trilha
                     ResumeNeon();
                 else if (playing && (ride.State == Stage.Paused || ride.State == Stage.Rest))
                     Resume();
+                else if (page == Page.ProfileEditor) Go(Page.Profiles);
+                else if (page == Page.Profiles) CloseProfiles();
                 else if (page == Page.Controls)
                     Go(Page.Setup);
                 else if (!playing || ride.State == Stage.Finished)
@@ -117,10 +124,14 @@ namespace Trilha
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             GUI.depth = -5;
             buttonIndex = 0;
-            if (page == Page.Neon)
+            if (page == Page.Studio)
+                StudioScreen();
+            else if (page == Page.Neon)
                 NeonScreen();
             else if (page == Page.Ride)
                 RideScreen();
+            else if (page == Page.ProfileEditor)
+                OutfitEditor();
             else if (page == Page.Home)
                 Home();
             else
@@ -131,13 +142,13 @@ namespace Trilha
                 Box(x, y, 760, 4, Mint);
                 if (page == Page.Music)
                     MusicMenu(x + 34, y + 26);
-                if (page == Page.Setup)
+                else if (page == Page.Setup)
                     Setup(x + 34, y + 26);
-                if (page == Page.Profiles)
+                else if (page == Page.Profiles)
                     Profiles(x + 34, y + 26);
                 if (page == Page.Controls)
                     Bindings(x + 34, y + 26);
-                if (page == Page.History)
+                else if (page == Page.History)
                     History(x + 34, y + 26);
             }
 
@@ -258,11 +269,8 @@ namespace Trilha
                 OpenMusicMenu();
             if (Btn(x, mid + 86, 367, 46, "Configurar trilha"))
                 Go(Page.Setup);
-            if (Btn(x, mid + 139, 367, 46, "Perfis locais"))
-            {
-                draft = "";
-                Go(Page.Profiles);
-            }
+            if (Btn(x, mid + 139, 367, 46, "Criar ou trocar perfil"))
+                OpenProfiles();
 
             if (Btn(x, mid + 192, 367, 46, "Histórico e ranking"))
             {
@@ -348,59 +356,74 @@ namespace Trilha
                 Begin();
         }
 
+        void OpenProfiles()
+        {
+            profilesReturn = page;
+            profilePage = records.Data.profiles.IndexOf(P) / 4;
+            Go(Page.Profiles);
+        }
+
+        void CloseProfiles()
+        {
+            if (profilesReturn == Page.Music) OpenMusicMenu();
+            else Go(Page.Home);
+        }
+
+        void SelectProfile(Profile profile)
+        {
+            if (P != profile && P.usb) usb.Dispose();
+            records.Data.selected = profile.id;
+            Controls.Prepare(profile);
+            ApplyCharacter();
+            records.Save();
+        }
+
+        void EditProfile(bool create)
+        {
+            creatingProfile = create;
+            draftKit = create ? default : P.kit;
+            closeup = false;
+            outfitDirty = true;
+            draft = create ? "" : P.name;
+            draftCharacter = create ? RiderCharacter.Man : P.character;
+            draftEmblem = create ? records.Data.profiles.Count % avatars.Length : Mathf.Clamp(P.avatar, 0, avatars.Length - 1);
+            Go(Page.ProfileEditor);
+        }
+
+        void SaveProfile()
+        {
+            var profile = creatingProfile ? new Profile() : P;
+            string name = draft.Trim();
+            profile.name = name.Length > 0 ? name : creatingProfile ? $"Ciclista {records.Data.profiles.Count + 1}" : P.name;
+            profile.avatar = draftEmblem;
+            profile.character = draftCharacter;
+            profile.kit = draftKit;
+            if (creatingProfile) records.Data.profiles.Add(profile);
+            SelectProfile(profile);
+            profilePage = records.Data.profiles.IndexOf(profile) / 4;
+            Go(Page.Profiles);
+        }
+
         void Profiles(float x, float y)
         {
-            Heading(x, y, "PERFIS LOCAIS", P.name + "   /   Perfil selecionado");
+            Heading(x, y, "PERFIS LOCAIS", "Em uso   ·   " + P.name);
             int pages = Mathf.Max(1, (records.Data.profiles.Count + 3) / 4);
             profilePage = Mathf.Clamp(profilePage, 0, pages - 1);
             for (int i = 0; i < 4 && profilePage * 4 + i < records.Data.profiles.Count; i++)
             {
-                var p = records.Data.profiles[profilePage * 4 + i];
-                float yy = y + 106 + i * 51;
-                Avatar(x, yy, p);
-                if (Btn(x + 55, yy, 635, 45, p.name + (P == p ? "    •    Em uso" : "")))
-                {
-                    if (P.usb)
-                        usb.Dispose();
-                    records.Data.selected = p.id;
-                    Controls.Prepare(P);
-                    records.Save();
-                }
+                var profile = records.Data.profiles[profilePage * 4 + i];
+                float yy = y + 116 + i * 58;
+                Avatar(x, yy, profile);
+                string model = profile.character == RiderCharacter.Woman ? "Mulher" : "Homem";
+                if (Btn(x + 55, yy, 635, 45, $"{profile.name}   ·   {model}" + (P == profile ? "    •    Em uso" : ""), P == profile))
+                    SelectProfile(profile);
             }
 
-            if (pages > 1 && Btn(x, y + 312, 210, 40, $"Página {profilePage + 1} / {pages}"))
+            if (pages > 1 && Btn(x, y + 352, 240, 42, $"Página {profilePage + 1} / {pages}   ›"))
                 profilePage = (profilePage + 1) % pages;
-            if (Row(x, y + 361, "Avatar do perfil", avatars[P.avatar % 4]))
-            {
-                P.avatar = (P.avatar + 1) % 4;
-                records.Save();
-            }
-
-            Txt(x, y + 418, 690, 30, "Novo perfil", 20, Sub);
-            GUI.SetNextControlName("nome");
-            draft = GUI.TextField(new Rect(x, y + 451, 430, 44), draft, 22, fieldStyle);
-            if (Btn(x + 442, y + 451, 248, 44, "Criar e selecionar"))
-            {
-                string name = draft.Trim();
-                if (name.Length == 0)
-                    name = "Ciclista " + (records.Data.profiles.Count + 1);
-                var p = new Profile
-                {
-                    name = name,
-                    avatar = records.Data.profiles.Count % 4
-                };
-                if (P.usb)
-                    usb.Dispose();
-                records.Data.profiles.Add(p);
-                records.Data.selected = p.id;
-                Controls.Prepare(p);
-                profilePage = (records.Data.profiles.Count - 1) / 4;
-                draft = "";
-                records.Save();
-            }
-
-            if (Btn(x, y + 542, 208, 48, "Voltar"))
-                Go(Page.Home);
+            if (Btn(x, y + 432, 327, 52, "Editar perfil em uso")) EditProfile(false);
+            if (Btn(x + 343, y + 432, 347, 52, "Criar perfil", true)) EditProfile(true);
+            if (Btn(x, y + 542, 208, 48, "Voltar")) CloseProfiles();
         }
 
         void Bindings(float x, float y)
@@ -472,7 +495,10 @@ namespace Trilha
                 Txt(x, yy, 510, 32, title, 22, Cream, true);
                 Txt(x + 505, yy, 185, 32, r.neon ? r.points.ToString("N0") + " pts" : Meters(r.meters), 25, Mint, true, false, TextAnchor.MiddleRight);
                 DateTime.TryParse(r.ended, out var ended);
-                Txt(x, yy + 31, 690, 24, $"{ended.ToLocalTime():dd/MM HH:mm}   ·   {Duration(r.seconds)}   ·   {r.cleared} desafios", 17, Sub);
+                string detail=r.neon && r.rules==PedalNotes.Rules
+                    ? $"{r.stars}/6 estrelas   ·   {r.completedLaps} voltas completas   ·   {r.freeTurns} pedaladas livres"
+                    : $"{r.cleared} desafios";
+                Txt(x, yy + 31, 690, 24, $"{ended.ToLocalTime():dd/MM HH:mm}   ·   {Duration(r.seconds)}   ·   {detail}", 17, Sub);
                 Box(x, yy + 60, 690, 1, Pine);
             }
 
@@ -482,7 +508,7 @@ namespace Trilha
                 historyPage = (historyPage + 1) % pages;
         }
 
-        string Mode(Result r) => (r.neon ? "Neon · "+(string.IsNullOrEmpty(r.musicTitle) ? "Boulevard" : r.musicTitle) : (r.free ? "Livre " + r.seed : "Desafio") + "   /   " + levels[r.difficulty]) + "   /   " + (r.usb ? "Sensor" : "Scroll") + "   /   v" + r.rules;
+        string Mode(Result r) => (r.neon ? "Neon · "+(string.IsNullOrEmpty(r.musicTitle) ? "Boulevard" : r.musicTitle) : (r.free ? "Livre " + r.seed : "Desafio") + "   /   " + levels[r.difficulty]) + "   /   " + (r.usb ? "Sensor" : r.neon && r.rules>=3 ? "Toque" : "Scroll") + "   /   v" + r.rules;
         void RideScreen()
         {
             if (ride.State == Stage.Finished)

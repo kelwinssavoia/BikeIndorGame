@@ -4,13 +4,13 @@ Jogo pessoal para tornar o exercício na bicicleta ergométrica mais envolvente.
 
 ## Baixar e instalar no Mac
 
-**[Baixar Bike Indoor 0.2.0 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
+**[Baixar Bike Indoor 0.3.0 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
 
 Requer macOS 12 ou posterior em um Mac com chip da série M. Abra o DMG, arraste **BikeIndoor** para **Applications** e abra o jogo pela pasta **Aplicativos**. A versão usa assinatura local e o macOS pode solicitar confirmação ao abrir.
 
 ## Jogar no Mac
 
-No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Iniciar trilha** para o percurso na floresta. O perfil inicial já usa o mouse. Durante a preparação de três segundos, gire a roda para cima para começar a pedalar. O ajuste permanece quando você solta a roda. Gire para baixo para desacelerar. O freio reduz a velocidade virtual mesmo quando você mantém o ritmo.
+No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Iniciar trilha** para o percurso na floresta. Em **Criar ou trocar perfil**, cada pessoa pode salvar o nome, o emblema e a escolha entre ciclista homem e mulher. **Editar perfil em uso** abre o provador. Escolha a cor da camisa, da bermuda, das sapatilhas e do capacete e confira o resultado no ciclista. **Ver rosto de perto** aproxima a câmera. Salve para usar o uniforme na trilha e no Circuito Neon. Cada perfil guarda as próprias cores e o histórico. [Ver o provador](docs/imagens/escolha-ciclista.jpg) No menu da música por notas, o botão **Perfil** permite trocar de ciclista antes da largada. O perfil inicial já usa o mouse. Durante a preparação de três segundos, gire a roda para cima para começar a pedalar. O ajuste permanece quando você solta a roda. Gire para baixo para desacelerar. O freio reduz a velocidade virtual mesmo quando você mantém o ritmo.
 
 | Ação | Mouse ou teclado | Controle tipo Xbox |
 | --- | --- | --- |
@@ -47,9 +47,33 @@ A cada doze trechos, há três setores de buracos e duas passarelas baixas, alé
 
 ![Capturas de mata, chuva, pôr do sol e noite com o farol ligado](docs/imagens/trilha-ambientes.jpg)
 
+## Estúdio de marcação
+
+Abra **Circuito Neon → Estúdio de marcação**. *Blue* abre com o mapa do jogo. As outras músicas do catálogo começam com uma linha do tempo vazia. Para editar um arquivo próprio, adicione-o à biblioteca e configure o BPM e a primeira batida.
+
+- **Espaço** reproduz ou pausa. Clique na onda de cima para ir a qualquer ponto da música. Use a onda ampliada, as setas de **10 ms** e **Shift + seta** de **100 ms** para acertar a posição.
+- Pressione **F** ou clique em **Marcar batida** no instante do som. O perfil USB também aceita pulsos do pedal. Arraste uma batida para corrigir seu instante. A camada **Base** vale desde a primeira volta. As camadas de uma a seis estrelas adicionam acentos nas repetições seguintes.
+- Marque o início da **pedalada livre** com **I** e o fim com **O**. As batidas dentro do intervalo saem do mapa. Arraste suas bordas para ajustar a duração. **Desfazer** recupera as batidas removidas.
+- Use **Cliques ligados** para ouvir a camada atual e as anteriores. O estúdio oferece reprodução a 50%, 75% e 100%. **Salvar rascunho** guarda a edição. **Testar rascunho** abre uma partida de ensaio.
+- Quando aprovar o resultado, selecione **Oficializar no jogo** e confirme. O mapa passa a valer em **Jogar por notas** neste computador, com ranking próprio por versão. **Abrir pasta** mostra os arquivos JSON de rascunhos e oficiais para compartilhar a marcação ou incorporá-la a uma distribuição.
+
+[Ver o estúdio](docs/imagens/estudio-marcacao.jpg)
+
+## Trilha da serra
+
+As três faixas seguem o percurso de terra, com marcas de cal nos limites e um ramal ferroviário na encosta. A estação e a locomotiva ficam ao lado da pista. A bicicleta de trilha tem suspensão dianteira, transmissão, freios a disco e rodas raiadas. Os dois personagens de perfil acompanham a pedalada, o salto, a esquiva e as quedas. [Ver a largada na serra](docs/imagens/trilha-serra-ferrovia.jpg)
+
 ## Circuito Neon
 
-No menu inicial, escolha **Circuito Neon**, selecione o modo musical e clique em **Começar a pedalar**.
+Em **Circuito Neon → Jogar por notas**, faça uma volta do pedal quando a nota chegar à marca turquesa. Para simular, pressione e solte **Espaço** ou o **botão esquerdo do mouse**. *Blue (Da Ba Dee)* começa a 125 BPM. As duplas pedem duas voltas próximas. Nas duas faixas douradas de pedalada livre, cada volta vale 25 pontos vezes o multiplicador. Você pode descansar nesses trechos.
+
+Cada repetição concluída rende uma estrela, até três douradas e três azuis. Há seis segundos de descanso e uma contagem de quatro batidas antes de recomeçar. Cada estrela acrescenta 1 ao multiplicador, 5 BPM à música e novos acentos à pedalada. A primeira repetição tem 137 notas obrigatórias. Na sétima, o mapa chega a 166 notas, 155 BPM e 7×. Daí em diante, a música se repete no teto enquanto você acumula pontos.
+
+Um acerto preciso vale 100 pontos e um acerto na borda vale 60, antes do multiplicador. Um toque fora da nota quebra o combo. Deixar uma nota passar soma um erro. O quinto erro acumulado encerra a tentativa e salva o placar no ranking. O descanso preserva os pontos, as estrelas e os erros.
+
+As notas do piloto usam os instantes dos acentos medidos na gravação. Se a marca chegar antes do som nos seus fones ou na TV, use **Atrasar 10 ms** no menu do piloto. Se chegar depois, use **Adiantar 10 ms**. O perfil guarda o ajuste para a próxima partida.
+
+**Biblioteca e modos de cadência** abre as outras opções do Circuito Neon.
 
 - **Música única** repete a faixa escolhida. A meta começa em 55 RPM e sobe continuamente 1 RPM a cada quatro segundos até chegar a 80 RPM.
 - **Músicas em sequência** usa a mesma subida. Ao chegar a 80 RPM, a meta volta gradualmente a 55 RPM e o ciclo recomeça. A troca de faixa preserva a progressão. As 24 músicas do ZIP tocam em ordem, de *Blue (Da Ba Dee)* a *Hello*, seguidas das importações locais configuradas.
@@ -63,7 +87,7 @@ No menu inicial, escolha **Circuito Neon**, selecione o modo musical e clique em
 
 A importação usa faixas de andamento constante (60–300 BPM originais). A reprodução começa no ponto indicado e usa compassos completos de quatro batidas. Cada faixa precisa conter pelo menos um desses compassos. O ranking considera a seleção musical, a calibração das faixas e o tipo de entrada; os recordes antigos de *Boulevard* continuam na categoria original.
 
-### Como pedalar
+### Como pedalar nos modos de cadência
 
 Comece a pedalar durante as quatro batidas de preparação. Sua cadência controla a gravação, os blocos de ritmo e a velocidade da bicicleta. A 60 RPM você ouve 120 BPM. Se reduzir para 50 RPM a música desacelera para 100 BPM. Se parar, a faixa espera e retoma do mesmo ponto quando você volta a pedalar. A mudança de velocidade também altera o tom da gravação. O áudio chega a até três vezes o BPM original da faixa. Use o sensor USB calibrado em pulsos por volta ou simule a pedalada com o scroll, Page Up e Page Down.
 
@@ -71,7 +95,11 @@ O painel mostra a meta e sua cadência. Cada segundo na cadência exata vale 100
 
 O pacote local inclui os MP3 e a [calibração das 24 faixas](docs/circuito-neon-faixas.csv), com andamento medido, entrada em segundos e fim do último compasso jogável. A plataforma do Spotify proíbe o uso em jogos e a sincronização de gravações com mídia visual. [Política do Spotify, seção III](https://developer.spotify.com/business/documentation/policy)
 
-O cenário combina peças de rua, edifícios, postes e veículos de Kay Lousberg com palmeiras do Kenney Nature Kit e hotéis, letreiros e uma roda panorâmica montados para o circuito. O ciclista aproveita os modelos e as animações já usados na trilha. [KayKit City Builder Bits, CC0](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0/tree/63976910ca04d16f0fc531b9c614244be8128713)
+O modo por notas percorre uma orla Art Déco, com cinema de esquina, hotel de varandas e roda panorâmica no píer. O ciclista divide a avenida com um cupê, um hatch, um sedã, uma picape e um crossover. As notas simples aparecem em coral, e as duplas são ligadas em turquesa. [Modelos e créditos da orla](docs/meshy-production.md#orla-do-modo-por-notas)
+
+![Partida por notas na orla](docs/imagens/orla-notas.jpg)
+
+Nos modos de cadência, o cenário combina peças de rua, edifícios, postes e veículos de Kay Lousberg com palmeiras do Kenney Nature Kit e hotéis, letreiros e uma roda panorâmica montados para o circuito. O ciclista aproveita os modelos e as animações já usados na trilha. [KayKit City Builder Bits, CC0](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0/tree/63976910ca04d16f0fc531b9c614244be8128713)
 
 ![Partida do Circuito Neon no Mac](docs/imagens/circuito-neon.jpg)
 
