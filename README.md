@@ -4,7 +4,7 @@ Jogo pessoal para tornar o exercício na bicicleta ergométrica mais envolvente.
 
 ## Baixar e instalar no Mac
 
-**[Baixar Bike Indoor 0.3.0 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
+**[Baixar Bike Indoor 0.3.1 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
 
 Requer macOS 12 ou posterior em um Mac com chip da série M. Abra o DMG, arraste **BikeIndoor** para **Applications** e abra o jogo pela pasta **Aplicativos**. A versão usa assinatura local e o macOS pode solicitar confirmação ao abrir.
 

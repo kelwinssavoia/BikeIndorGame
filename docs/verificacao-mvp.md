@@ -179,3 +179,7 @@ Com `-sincroniaEstudio /caminho/para/capturas`, o player registra a saída do mi
 O teste de perfis no player macOS seleciona as quatro peças pelo controle, altera as cores, salva e relê o perfil do disco. Cancela uma segunda combinação e verifica que o outro perfil mantém o uniforme original. O teste de orla verifica as máscaras e os materiais de ambos os ciclistas nos modos de trilha, cadência e notas. O teste de migração abre um perfil anterior à personalização.
 
 [Provador no jogo](imagens/escolha-ciclista.jpg) · [Rosto masculino na pose de pedalada](imagens/rosto-ciclista.jpg)
+
+## Geometria facial da versão 0.3.1
+
+A verificação `Game/Verification/FaceShape.cs` mede a posição dos vértices da região facial em relação ao crânio, aplicando as matrizes e os pesos de animação do Unity. Na bicicleta de estrada e na de cadência, 6.812 vértices foram acompanhados em 16 poses, com desvio máximo de 0,087 mm. O teste falha se o desvio ultrapassar 1 mm. O teste de perfis também abre o rosto no provador dentro do aplicativo para macOS. [Comparação no provador](imagens/comparacao-rosto.jpg)

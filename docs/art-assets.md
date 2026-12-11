@@ -101,3 +101,7 @@ Os caminhos de runtime são relativos a `Game/Assets/Trilha/`. O script `art/too
 | Paredões, cachoeira e buracos | Geometria própria acompanha o relevo da pista. Cada buraco tem bordas, taludes e fundo, com comprimento entre 2,5 e 8 m. A colisão consulta o mesmo contorno utilizado para recortar a pista. |
 
 Para reconstruir as malhas agrupadas e as curvas de animação a partir das fontes locais, execute `uv run --with pillow python art/tools/bake_kenney.py` na raiz do projeto.
+
+### Rosto do ciclista masculino (0.3.1)
+
+A cabeça e os olhos usam a malha e as texturas de **Male_Adult_07**, da biblioteca Microsoft Rocketbox. A adaptação para a bicicleta inclui encaixe do pescoço, gola e fitas do capacete, união das texturas ao uniforme e novos pesos de animação. A licença MIT acompanha o aplicativo em StreamingAssets/Licenses. [Modelo de origem](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_07) · [Licença distribuída](../Game/Assets/StreamingAssets/Licenses/Microsoft-Rocketbox.txt)
