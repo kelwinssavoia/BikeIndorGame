@@ -412,13 +412,16 @@ public static class RideChecks
         {
             Directory.CreateDirectory(path);
             File.WriteAllText(Path.Combine(path, "trilha-v1.json"), "{\"schema\":1,\"selected\":\"antigo\",\"profiles\":[{\"id\":\"antigo\",\"name\":\"João\"}],\"results\":[]}");
+            var legacy = JsonUtility.FromJson<Profile>("{\"character\":1,\"kit\":{\"jersey\":2,\"helmet\":4}}");
+            Check(legacy.character == RiderCharacter.Isa && legacy.bicycle == 0 && legacy.kit.jersey == 2 &&
+                legacy.kit.helmet == 4 && legacy.kit.jerseyStyle == 0, "Legacy female rider and dyes");
             var store = new Records(path);
             Check(store.Current.kit.Equals(default(RiderKit)), "Legacy profile keeps original outfit");
-            Check(store.Current.id == "antigo" && store.Current.character == RiderCharacter.Man, "Legacy rider migration");
+            Check(store.Current.id == "antigo" && store.Current.character == RiderCharacter.Davi, "Legacy rider migration");
             string a = store.Current.id;
             var b = new Profile
             {
-                name = "Segunda pessoa", character = RiderCharacter.Woman
+                name = "Segunda pessoa", character = RiderCharacter.Isa
             };
             store.Data.profiles.Add(b);
             string cat = Result.Group(1, 1, 0, false, false);
@@ -430,7 +433,7 @@ public static class RideChecks
             store.Data.selected = b.id;
             store.Save();
             var disk = new Records(path);
-            Check(disk.Current.id == b.id && disk.Current.character == RiderCharacter.Woman && disk.Best(cat, a) == 35 && disk.Ranking(cat).Count() == 2 && disk.Ranking(cat).First().meters == 55, "Persistent categories/profiles");
+            Check(disk.Current.id == b.id && disk.Current.character == RiderCharacter.Isa && disk.Best(cat, a) == 35 && disk.Ranking(cat).Count() == 2 && disk.Ranking(cat).First().meters == 55, "Persistent categories/profiles");
             File.WriteAllText(Path.Combine(path, "trilha-v1.json"), "{");
             var backup = new Records(path);
             Check(backup.Best(cat, a) == 35 && backup.Data.profiles.Count == 2, "Backup restore");

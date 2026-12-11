@@ -9,8 +9,14 @@ namespace Trilha
         RenderTexture outfitImage;
         Material outfitDisplay;
         Camera outfitCamera;
-        readonly Cyclist[] fittingRiders = new Cyclist[2];
-        bool outfitDirty, closeup;
+        readonly Cyclist[] fittingRiders = new Cyclist[RiderCatalog.All.Length];
+        Cyclist fitting;
+        bool outfitDirty;
+        int outfitView, outfitStep;
+        static readonly string[] Views = { "Conjunto", "Lateral", "Costas", "Rosto" };
+        static readonly Vector3[] Angles = {
+            new(3.2f, .58f, 2.35f), new(3.8f, .16f, 0), new(1.75f, .62f, -3.4f), new(.85f, .08f, 2.2f)
+        };
 
         void LateUpdate()
         {
@@ -28,80 +34,166 @@ namespace Trilha
                 outfitCamera.nearClipPlane = .05f;
                 outfitCamera.farClipPlane = 7;
                 outfitCamera.clearFlags = CameraClearFlags.SolidColor;
-                outfitCamera.backgroundColor = new Color32(48, 69, 67, 255);
+                outfitCamera.backgroundColor = new Color32(58, 83, 80, 0);
                 outfitCamera.allowHDR = false;
-                outfitImage = new RenderTexture(720, 780, 24, RenderTextureFormat.ARGB32);
+                outfitImage = new RenderTexture(1040, 976, 24, RenderTextureFormat.ARGB32);
                 outfitCamera.targetTexture = outfitImage;
                 outfitDisplay = new Material(Resources.Load<Shader>("OutfitDisplay"));
             }
 
             var stage = outfitStage.transform;
             outfitStage.SetActive(true);
-            int index = draftCharacter == RiderCharacter.Woman ? 1 : 0;
-            fittingRiders[1 - index]?.Hide();
-            var rider = fittingRiders[index] ??= new Cyclist(stage, trailMaterial, draftCharacter);
-            rider.Restore();
-            rider.ShowNightKit(true);
-            rider.SetOutfit(draftKit);
-            rider.DrawBoulevard(0, 0, 0);
+            int index = RiderCatalog.Index(draftCharacter);
+            fitting?.Hide();
+            fitting = fittingRiders[index] ??= new Cyclist(stage, draftCharacter, draftBike, draftPaint);
+            fitting.Restore();
+            fitting.SetBike(draftBike, draftPaint);
+            fitting.ShowNightKit(true);
+            fitting.SetOutfit(draftKit);
+            fitting.DrawBoulevard(0, 0, 0);
             var skin = stage.GetComponentInChildren<SkinnedMeshRenderer>();
-            var point = closeup ? skin.bones.First(t => t.name == "Head").position + Vector3.up * .09f :
-                stage.TransformPoint(new Vector3(0, .99f, 0));
-            var offset = closeup ? new Vector3(.48f, .23f, 2.2f) : new Vector3(2.7f, .65f, 2.6f);
-            outfitCamera.transform.position = point + stage.TransformDirection(offset);
+            skin.sharedMaterial.SetFloat("_Studio", 1);
+            fitting.Frame.GetComponentInChildren<MeshRenderer>().sharedMaterial.SetFloat("_Studio", 1);
+            bool face = outfitView == 3;
+            var point = face ? skin.bones.First(t => t.name == "Head").position + Vector3.up * .04f :
+                stage.TransformPoint(new Vector3(0, .94f, 0));
+            outfitCamera.transform.position = point + stage.TransformDirection(Angles[outfitView]);
             outfitCamera.transform.LookAt(point);
-            outfitCamera.orthographicSize = closeup ? .31f : 1.15f;
+            outfitCamera.orthographicSize = face ? .315f : outfitView == 1 ? 1.11f : 1.095f;
+            Vector3 front = outfitCamera.WorldToViewportPoint(stage.TransformPoint(0, 0, .7f));
+            Vector3 rear = outfitCamera.WorldToViewportPoint(stage.TransformPoint(0, 0, -.7f));
+            outfitDisplay.SetVector("_Contacts", new Vector4(front.x, front.y, rear.x, rear.y));
+            outfitDisplay.SetFloat("_FullBike", face ? 0 : 1);
             outfitCamera.Render();
             outfitDirty = false;
+        }
+
+        // One stop per selector for up/down navigation. Both arrows and the controller work.
+        int Stepper(float x, float y, float w, float h, string value)
+        {
+            int index = buttonIndex++;
+            bool focus = index == selected;
+            var rect = new Rect(x, y, w, h);
+            Box(x, y, w, h, rect.Contains(Event.current.mousePosition) ? new Color32(55, 90, 76, 255) : Pine);
+            if (focus) Box(x, y, 4, h, Mint);
+            Txt(x + 3, y, 22, h, "‹", 24, Mint, true, false, TextAnchor.MiddleCenter);
+            Txt(x + 20, y, w - 40, h, value, w < 140 ? 16 : 18, Cream, true, false, TextAnchor.MiddleCenter);
+            Txt(x + w - 25, y, 22, h, "›", 24, Mint, true, false, TextAnchor.MiddleCenter);
+            bool clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
+            if (!clicked && !(focus && (pressed || outfitStep != 0) && Event.current.type == EventType.Repaint)) return 0;
+            int change = clicked ? (Event.current.mousePosition.x < x + 35 ? -1 : 1) : outfitStep == 0 ? 1 : outfitStep;
+            selected = index;
+            pressed = false;
+            outfitStep = 0;
+            outfitDirty = true;
+            return change;
+        }
+
+        static int Cycle(int value, int step, int count) => (value + step + count) % count;
+        string StyleName(int style) => RiderCatalog.Resolve(draftCharacter, style).Character.ToString();
+
+        int NextStyle(int style, int step)
+        {
+            // Original follows the rider. Skip the identical named kit while cycling.
+            int own = RiderCatalog.Index(draftCharacter) + 1;
+            int count = RiderCatalog.All.Length + 1;
+            int next = Cycle(RiderCatalog.Choice(style), step, count);
+            return next == own ? Cycle(next, step, count) : next;
         }
 
         void OutfitEditor()
         {
             Box(0, 0, W, H, new Color(.045f, .10f, .085f, .82f));
-            float x = (W - 1080) / 2, y = (H - 654) / 2;
-            Box(x, y, 1080, 654, Ink);
-            Box(x, y, 1080, 4, Mint);
-            x += 30; y += 16;
-            Txt(x, y, 800, 62, creatingProfile ? "CRIAR PERFIL" : "EDITAR PERFIL", 48, Cream, true, true);
-            const float previewWidth = 450;
-            if (outfitImage && Event.current.type == EventType.Repaint)
-                Graphics.DrawTexture(new Rect(x, y + 76, previewWidth, 488), outfitImage, outfitDisplay);
-            float controls = x + 484;
-            Txt(controls, y + 71, 94, 44, "Nome", 20, Sub);
+            float x = (W - 1176) / 2, y = (H - 668) / 2;
+            Box(x, y, 1176, 668, Ink);
+            Box(x, y, 1176, 4, Mint);
+            x += 26;
+            float controls = x + 548;
+            Txt(x, y + 14, 510, 64, creatingProfile ? "CRIAR PERFIL" : "EDITAR PERFIL", 48, Cream, true, true);
+            Txt(controls, y + 22, 78, 44, "Nome", 19, Sub);
             GUI.SetNextControlName("nome");
-            draft = GUI.TextField(new Rect(controls + 96, y + 72, 442, 44), draft, 22, fieldStyle);
-            if (Btn(controls, y + 132, 262, 44, "Homem", draftCharacter == RiderCharacter.Man))
-            { draftCharacter = RiderCharacter.Man; outfitDirty = true; }
-            if (Btn(controls + 276, y + 132, 262, 44, "Mulher", draftCharacter == RiderCharacter.Woman))
-            { draftCharacter = RiderCharacter.Woman; outfitDirty = true; }
-            if (Btn(controls, y + 188, 538, 42, "Emblema   ·   " + avatars[draftEmblem]))
+            draft = GUI.TextField(new Rect(controls + 80, y + 22, 286, 44), draft, 22, fieldStyle);
+            if (Btn(controls + 376, y + 22, 200, 44, "Emblema  ·  " + avatars[draftEmblem]))
                 draftEmblem = (draftEmblem + 1) % avatars.Length;
 
-            OutfitRow(controls, y + 252, "Camisa", ref draftKit.jersey);
-            OutfitRow(controls, y + 328, "Bermuda", ref draftKit.shorts);
-            OutfitRow(controls, y + 404, "Sapatilhas", ref draftKit.shoes);
-            OutfitRow(controls, y + 480, "Capacete", ref draftKit.helmet);
-            if (Btn(controls, y + 578, 160, 48, "Cancelar")) Go(Page.Profiles);
-            if (Btn(controls + 174, y + 578, 364, 48, creatingProfile ? "Criar e usar perfil" : "Salvar alterações", true))
+            const float previewWidth = 520;
+            if (outfitImage && Event.current.type == EventType.Repaint)
+                Graphics.DrawTexture(new Rect(x, y + 86, previewWidth, 488), outfitImage, outfitDisplay);
+            int count = RiderCatalog.All.Length;
+            int index = RiderCatalog.Index(draftCharacter);
+            var entry = RiderCatalog.All[index];
+            var bicycle = RiderCatalog.Resolve(draftCharacter, draftBike);
+            Txt(controls, y + 86, 134, 48, "Ciclista", 21, Cream, true);
+            int step = Stepper(controls + 138, y + 86, 438, 48, $"{entry.Number}   ·   {entry.Character}       {index + 1} / {count}");
+            if (step != 0) draftCharacter = RiderCatalog.All[Cycle(index, step, count)].Character;
+            Txt(controls, y + 144, 134, 48, "Bicicleta", 21, Cream, true);
+            string bikeName = bicycle.Bike + "   ·   " + bicycle.Category;
+            step = Stepper(controls + 138, y + 144, 438, 48, draftBike == 0 ? bikeName + "   (original)" : bikeName);
+            if (step != 0) draftBike = Cycle(draftBike == 0 ? index : draftBike - 1, step, count) + 1;
+            Txt(controls, y + 202, 134, 40, "Quadro", 19, Sub);
+            PaintRow(controls + 138, y + 202, 438, ref draftPaint);
+
+            Box(controls, y + 262, 576, 1, Pine);
+            Txt(controls, y + 280, 134, 48, "Uniforme", 21, Cream, true);
+            int style = RiderCatalog.Choice(draftKit.jerseyStyle);
+            bool mixed = draftKit.shortsStyle != style || draftKit.shoesStyle != style || draftKit.helmetStyle != style ||
+                draftKit.jersey + draftKit.shorts + draftKit.shoes + draftKit.helmet != 0;
+            var team = RiderCatalog.Resolve(draftCharacter, style);
+            string preset = mixed ? "Personalizado" : style == 0 ? "Original de " + entry.Character : team.Number + "   ·   " + team.Character;
+            step = Stepper(controls + 138, y + 280, 438, 48, preset);
+            if (step != 0) draftKit.Uniform(NextStyle(style, step));
+
+            Txt(controls, y + 338, 112, 30, "PEÇA", 15, Mint, true);
+            Txt(controls + 110, y + 338, 140, 30, "MODELO", 15, Mint, true);
+            Txt(controls + 258, y + 338, 200, 30, "COR", 15, Mint, true);
+            OutfitRow(controls, y + 372, "Camisa", ref draftKit.jerseyStyle, ref draftKit.jersey);
+            OutfitRow(controls, y + 425, "Bermuda", ref draftKit.shortsStyle, ref draftKit.shorts);
+            OutfitRow(controls, y + 478, "Sapatilhas", ref draftKit.shoesStyle, ref draftKit.shoes);
+            OutfitRow(controls, y + 531, "Capacete", ref draftKit.helmetStyle, ref draftKit.helmet);
+            if (Btn(controls, y + 596, 170, 48, "Usar originais"))
+            {
+                draftKit = default;
+                draftBike = draftPaint = 0;
+                outfitDirty = true;
+            }
+            if (Btn(controls + 180, y + 596, 134, 48, "Cancelar")) Go(Page.Profiles);
+            if (Btn(controls + 324, y + 596, 252, 48, creatingProfile ? "Criar e usar perfil" : "Salvar alterações", true))
                 SaveProfile();
-            if (Btn(x, y + 578, previewWidth, 48, closeup ? "Ver corpo inteiro" : "Ver rosto de perto"))
-            { closeup = !closeup; outfitDirty = true; }
+            for (int i = 0; i < Views.Length; i++)
+                if (Btn(x + i * 132, y + 596, 124, 48, Views[i], outfitView == i))
+                {
+                    outfitView = i;
+                    outfitDirty = true;
+                }
+            if (Event.current.type == EventType.Repaint) outfitStep = 0;
         }
 
-        void OutfitRow(float x, float y, string piece, ref int choice)
+        void OutfitRow(float x, float y, string piece, ref int style, ref int dye)
+        {
+            Txt(x, y, 136, 40, piece, 19, Cream);
+            int step = Stepper(x + 110, y, 138, 40, StyleName(style));
+            if (step != 0) style = NextStyle(style, step);
+            PaintRow(x + 258, y, 318, ref dye);
+        }
+
+        void PaintRow(float x, float y, float width, ref int choice)
         {
             choice = RiderKit.Index(choice);
-            Txt(x, y, 160, 30, piece, 20, Cream, true);
-            if (Btn(x, y + 30, 156, 36, RiderKit.Names[choice] + "  ›"))
-            { choice = (choice + 1) % RiderKit.Names.Length; outfitDirty = true; }
-            for (int i = 0; i < RiderKit.Names.Length; i++)
+            int step = Stepper(x, y, width - 202, 40, RiderKit.Names[choice]);
+            int count = RiderKit.Names.Length;
+            choice = Cycle(choice, step, count);
+            for (int i = 0; i < count; i++)
             {
-                float left = x + 174 + 53 * i;
-                if (choice == i) Box(left - 3, y + 28, 49, 40, Cream);
-                Box(left, y + 31, 43, 34, RiderKit.Swatch(i));
-                if (i == 0) Txt(left, y + 31, 43, 34, "O", 17, Cream, true, false, TextAnchor.MiddleCenter);
-                if (GUI.Button(new Rect(left, y + 28, 45, 40), new GUIContent("", RiderKit.Names[i]), GUIStyle.none))
-                { choice = i; outfitDirty = true; }
+                float left = x + width - 193 + 28 * i;
+                if (choice == i) Box(left - 2, y + 4, 26, 32, Cream);
+                Box(left, y + 6, 22, 28, RiderKit.Swatch(i));
+                if (i == 0) Txt(left, y + 6, 22, 28, "O", 15, Cream, true, false, TextAnchor.MiddleCenter);
+                if (GUI.Button(new Rect(left - 2, y, 26, 40), new GUIContent("", RiderKit.Names[i]), GUIStyle.none))
+                {
+                    choice = i;
+                    selected = buttonIndex - 1;
+                    outfitDirty = true;
+                }
             }
         }
     }

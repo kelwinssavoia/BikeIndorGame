@@ -106,7 +106,7 @@ namespace Trilha
             if(notes==null) throw new InvalidOperationException("Piloto de notas ausente");
             var frameTimes=new List<float>(12000);
             var skin=GetComponentsInChildren<SkinnedMeshRenderer>().First(r=>r.sharedMaterial.shader.name=="Trilha/Acabamento noturno");
-            if(skin.bones.Length<20 || !skin.sharedMaterial.shader.isSupported || RenderSettings.skybox.shader.name!="Trilha/Horizonte da orla")
+            if(skin.bones.Length!=18 || !skin.sharedMaterial.shader.isSupported || RenderSettings.skybox.shader.name!="Trilha/Horizonte da orla")
                 throw new InvalidOperationException("Ciclista ou horizonte da orla ausente");
             StartCoroutine(ResumeUnattendedNotes(frameTimes));
             ScreenCapture.CaptureScreenshot(Path.Combine(folder,"orla-largada.png"));
@@ -185,7 +185,7 @@ namespace Trilha
                 latest.rules!=PedalNotes.Rules || latest.points!=notes.Score)
                 throw new InvalidOperationException("Resultado da tentativa por estrelas");
             Go(Page.Home);
-            if(skin.gameObject.activeInHierarchy || RenderSettings.skybox.shader.name=="Trilha/Horizonte da orla" || !trailScenery.activeSelf)
+            if(skin.sharedMaterial.shader.name!="Trilha/Serra" || RenderSettings.skybox.shader.name=="Trilha/Horizonte da orla" || !trailScenery.activeSelf)
                 throw new InvalidOperationException("O visual da orla permaneceu na trilha");
             frameTimes.Sort();
             File.WriteAllText(Path.Combine(folder,"blue-notas.txt"),
@@ -224,6 +224,16 @@ namespace Trilha
             bool lowShot = false, recoveredCadence = false;
             bool watchShot=false, leapShot=false, curveShot=false, rampShot=false, standingSeen=false, closed=false, opened=false;
             string[] args=Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-costaDoFarol") >= 0)
+            {
+                yield return CheckCoast(pad, mouse, Path.GetDirectoryName(report), Array.IndexOf(args, "-bike-port") >= 0);
+                yield break;
+            }
+            if (Array.IndexOf(args, "-rotaBruta") >= 0)
+            {
+                yield return CheckAdventure(pad, mouse, Path.GetDirectoryName(report), Array.IndexOf(args, "-bike-port") >= 0);
+                yield break;
+            }
             int studioProbe=Array.IndexOf(args,"-sincroniaEstudio");
             if(studioProbe>=0 && studioProbe+1<args.Length)
             {

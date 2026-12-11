@@ -13,23 +13,11 @@ namespace Trilha
         public Vector3 Focus => torso.worldCenterOfMass;
         public int BodyCount => bodies.Count;
 
-        static void Visual(Transform source, Transform parent)
+        Rigidbody Body(string name, Vector3 position, Quaternion rotation, float mass)
         {
-            if(!source.GetComponent<MeshRenderer>().enabled) return;
-            var part = new GameObject(source.name);
-            part.transform.SetParent(parent,false);
-            part.transform.SetPositionAndRotation(source.position,source.rotation);
-            part.transform.localScale = source.lossyScale;
-            part.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
-            part.AddComponent<MeshRenderer>().sharedMaterial = source.GetComponent<MeshRenderer>().sharedMaterial;
-        }
-
-        Rigidbody Body(Transform source, float mass)
-        {
-            var part = new GameObject(source.name);
-            part.transform.SetParent(root.transform,false);
-            part.transform.SetPositionAndRotation(source.position,source.rotation);
-            Visual(source,part.transform);
+            var part = new GameObject(name);
+            part.transform.SetParent(root.transform, false);
+            part.transform.SetPositionAndRotation(position, rotation);
             var rb=part.AddComponent<Rigidbody>();
             rb.mass=mass;
             rb.solverIterations=12;
@@ -52,51 +40,60 @@ namespace Trilha
             joint.swing2Limit=new SoftJointLimit {limit=Mathf.Min(38,swing)};
         }
 
-        public RiderFall(Ride ride,Transform frame,Transform shirt,Transform helmet,Transform[,] limbs,Transform[] wheels,Transform[] shoes,Transform[] pedals,GameObject riderModel=null)
+        public RiderFall(Ride ride, Transform frame, GameObject riderModel, GameObject bikeModel)
         {
-            ground=Ground(ride);
+            ground = Ground(ride);
             SolidObstacle(ride);
-            torso=Body(shirt,23);
-            var chest=torso.gameObject.AddComponent<BoxCollider>();
-            chest.center=Vector3.up*.19f; chest.size=new Vector3(.42f,.58f,.29f);
-            var head=Body(helmet,4);
-            var skull=head.gameObject.AddComponent<SphereCollider>();
-            skull.radius=.19f; skull.center=Vector3.up*.025f;
-            Connect(head,torso,Vector3.down*.17f,28);
+            var skin = Object.Instantiate(riderModel, frame, false);
+            skin.transform.SetParent(root.transform, true);
+            var renderer = skin.GetComponentInChildren<SkinnedMeshRenderer>();
+            renderer.updateWhenOffscreen = true;
+            var bones = new Dictionary<string, Transform>();
+            foreach (var bone in renderer.bones) bones[bone.name] = bone;
 
-            Dictionary<string,Transform> bones=null;
-            if(riderModel)
+            // Build the colliders from this rider's actual animated joints at impact.
+            var hips = bones["Hips"];
+            var neck = bones["Neck"];
+            var skullBone = bones["Head"];
+            torso = Body("Tronco", hips.position, Quaternion.FromToRotation(frame.up,
+                neck.position - hips.position) * frame.rotation, 23);
+            var chest = torso.gameObject.AddComponent<BoxCollider>();
+            chest.center = Vector3.up * .24f;
+            chest.size = new Vector3(.42f, .58f, .29f);
+            var head = Body("Cabeça", skullBone.position, skullBone.rotation, 4);
+            var skull = head.gameObject.AddComponent<SphereCollider>();
+            skull.radius = .19f;
+            skull.center = Vector3.up * .025f;
+            Connect(head, torso, head.transform.InverseTransformPoint(neck.position), 28);
+            hips.SetParent(torso.transform, true);
+            neck.SetParent(head.transform, true);
+            var bike = Body("Bicicleta", frame.position, frame.rotation, 12);
+            Object.Instantiate(bikeModel, bike.transform, false);
+            var tube = bike.gameObject.AddComponent<BoxCollider>();
+            tube.center = new Vector3(0, .56f, 0);
+            tube.size = new Vector3(.32f, .83f, 1.87f);
+            foreach (string limbSide in new[] { "Left", "Right" })
             {
-                var skin=Object.Instantiate(riderModel,riderModel.transform.parent,false);
-                skin.transform.SetParent(root.transform,true);
-                bones=new Dictionary<string,Transform>();
-                foreach(var bone in skin.GetComponentInChildren<SkinnedMeshRenderer>().bones) bones[bone.name]=bone;
-                bones["Hips"].SetParent(torso.transform,true);
-                bones["Neck"].SetParent(head.transform,true);
-                skin.GetComponentInChildren<SkinnedMeshRenderer>().updateWhenOffscreen=true;
-            }
-            var bike=Body(frame,12);
-            var tube=bike.gameObject.AddComponent<BoxCollider>();
-            tube.center=new Vector3(0,.56f,0); tube.size=new Vector3(.32f,.83f,1.87f);
-            for(int i=0;i<2;i++)
-            {
-                Visual(wheels[i],bike.transform); Visual(limbs[i,4],bike.transform); Visual(pedals[i],bike.transform);
-                string limbSide=bones==null || (frame.InverseTransformPoint(bones["LeftArm"].position).x<0)==(i==0) ? "Left" : "Right";
-                Rigidbody proximal=torso;
-                for(int j=0;j<4;j++)
+                void Limb(string first, string second, string tip, float mass, float radius)
                 {
-                    var segment=limbs[i,j];
-                    var rb=Body(segment,j<2 ? 4 : 2);
-                    if(bones!=null) bones[limbSide+(j==0 ? "UpLeg" : j==1 ? "Leg" : j==2 ? "Arm" : "ForeArm")].SetParent(rb.transform,true);
-                    var capsule=rb.gameObject.AddComponent<CapsuleCollider>();
-                    float length=segment.lossyScale.y;
-                    capsule.center=Vector3.up*(length*.5f);
-                    capsule.radius=j<2 ? .072f : .052f;
-                    capsule.height=length+capsule.radius;
-                    Connect(rb,j%2==0 ? torso : proximal,Vector3.zero,j%2==0 ? 57 : 78);
-                    if(j==1) Visual(shoes[i],rb.transform);
-                    proximal=rb;
+                    var parent = torso;
+                    var joints = new[] { bones[limbSide + first], bones[limbSide + second], bones[limbSide + tip] };
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var bone = joints[i];
+                        var delta = joints[i + 1].position - bone.position;
+                        var rb = Body(bone.name, bone.position, Quaternion.FromToRotation(Vector3.up, delta), mass);
+                        bone.SetParent(rb.transform, true);
+                        var capsule = rb.gameObject.AddComponent<CapsuleCollider>();
+                        capsule.center = Vector3.up * (delta.magnitude * .5f);
+                        capsule.radius = radius;
+                        capsule.height = delta.magnitude + radius;
+                        Connect(rb, parent, Vector3.zero, i == 0 ? 57 : 78);
+                        parent = rb;
+                    }
                 }
+                Limb("UpLeg", "Leg", "Foot", 4, .072f);
+                Limb("Arm", "ForeArm", "Hand", 2, .052f);
             }
             for(int i=0;i<bodies.Count;i++)
                 for(int j=i+1;j<bodies.Count;j++)

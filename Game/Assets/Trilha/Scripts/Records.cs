@@ -6,8 +6,6 @@ using UnityEngine;
 
 namespace Trilha
 {
-    public enum RiderCharacter { Man, Woman }
-
     [Serializable]
     public sealed class Profile
     {
@@ -15,10 +13,12 @@ namespace Trilha
         public int avatar, comfort = 60, pulses = 1, sensitivity = 5, difficulty, firstRegion;
         public bool usb, free, muted, sequence;
         public RiderCharacter character;
+        public int bicycle, bikePaint;
         public RiderKit kit;
         public string neonSong, noteSong;
         public int noteDelayMs;
         public string[] keys, pad;
+        public AdventureProgress adventure, adventurePractice;
     }
 
     [Serializable]
@@ -32,8 +32,14 @@ namespace Trilha
         public bool neon;
         public string musicKey, musicTitle;
         public int points, bestCombo, stars, completedLaps, freeTurns, noteErrors;
-        public float RankingValue => neon ? points : meters;
-        public string Category => neon ? NeonGroup(rules, usb, musicKey) : Group(seed, rules, difficulty, free, usb, firstRegion);
+        public int racePlace;
+        public float bestLap;
+        public bool IsRace => racePlace > 0;
+        public float RankingValue => IsRace ? -seconds : neon ? points : meters;
+        public string Category => IsRace ? RaceGroup(rules, difficulty, usb) :
+            neon ? NeonGroup(rules, usb, musicKey) : Group(seed, rules, difficulty, free, usb, firstRegion);
+
+        public static string RaceGroup(int rules, int level, bool usb) => $"coast/{rules}/{level}/{usb}";
 
         public static string NeonGroup(int rules, bool usb, string musicKey=null) => $"neon/{rules}/{usb}" + (string.IsNullOrEmpty(musicKey) ? "" : "/"+musicKey);
 
@@ -114,5 +120,15 @@ namespace Trilha
 
         public IEnumerable<Result> Ranking(string category) => Data.results.Where(r => r.Category == category).GroupBy(r => r.profile).Select(g => g.OrderByDescending(r => r.RankingValue).First()).OrderByDescending(r => r.RankingValue);
         public float Best(string category, string profile) => Data.results.Where(r => r.profile == profile && r.Category == category).Select(r => r.RankingValue).DefaultIfEmpty(0).Max();
+
+        public int RaceLevel(bool usb)
+        {
+            int level = 0;
+            foreach (var r in Data.results)
+                if (r.IsRace && r.profile == Data.selected && r.usb == usb && r.rules == CoastRace.Version &&
+                    r.difficulty == level && r.racePlace <= CoastRace.Goal(level))
+                    level = Math.Min(level + 1, CoastRace.LevelCount - 1);
+            return level;
+        }
     }
 }

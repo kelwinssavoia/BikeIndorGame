@@ -41,6 +41,7 @@ Shader "Trilha/Serra e nuvens"
                     float height=.03+.02*(2-layer)+hills(az,3.5+layer,17+layer)*(.14-layer*.023)+hills(az,12+layer,10+layer)*.038;
                     float3 tone=lerp(_TrailHorizon.rgb,lerp(float3(.29,.53,.58),float3(.075,.13,.20),night),.34+layer*.21);
                     tone*=.91+.10*hills(az,13+layer,layer+29);
+                    tone=lerp(tone,_TrailHorizon.rgb,_TrailClock.z*.55*(1-smoothstep(0,.12,t)));
                     c=lerp(c,tone,1-smoothstep(height-.0015,height+.0015,d.y));
                 }
                 float2 panorama=float2(.53+az/6.283185,.5+asin(clamp(d.y,-1,1))/3.14159);
@@ -50,7 +51,7 @@ Shader "Trilha/Serra e nuvens"
                 #endif
                 float3 dusk=lerp(float3(.98,1.0,1.01),float3(.25,.36,.57),night);
                 float3 atmosphere=lerp(photo*dusk,_TrailHorizon.rgb,rain*.4);
-                c=lerp(c,atmosphere,(.78-.40*night)*smoothstep(-.10,.10,d.y));
+                c=lerp(c,atmosphere,(1-_TrailClock.z)*(.78-.40*night)*smoothstep(-.10,.10,d.y));
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c=SRGBToLinear(saturate(c));
                 #endif

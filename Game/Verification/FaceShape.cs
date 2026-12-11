@@ -10,7 +10,7 @@ public static class FaceShape
         var root = new GameObject("Teste de pedalada");
         try
         {
-            var rider = new Cyclist(root.transform, new Material(Resources.Load<Shader>("TrailColor")), RiderCharacter.Man);
+            var rider = new Cyclist(root.transform, RiderCharacter.Davi);
             rider.ShowNightKit(true);
             rider.DrawBoulevard(0, 0, 0);
             var skin = root.GetComponentInChildren<SkinnedMeshRenderer>();

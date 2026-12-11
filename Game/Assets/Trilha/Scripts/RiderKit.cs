@@ -7,6 +7,13 @@ namespace Trilha
     public struct RiderKit
     {
         public int jersey, shorts, shoes, helmet;
+        public int jerseyStyle, shortsStyle, shoesStyle, helmetStyle;
+        public void Uniform(int choice)
+        {
+            jerseyStyle = shortsStyle = shoesStyle = helmetStyle = RiderCatalog.Choice(choice);
+            jersey = shorts = shoes = helmet = 0;
+        }
+
         public static readonly string[] Names={"Original","Petróleo","Coral","Mostarda","Marfim","Grafite","Ametista"};
         static readonly Color32[] Dyes={
             new Color32(110,119,117,255),new Color32(32,119,124,255),new Color32(226,94,64,255),
@@ -23,7 +30,10 @@ namespace Trilha
         }
         internal void Apply(Material material)
         {
-            if(Index(jersey)+Index(shorts)+Index(shoes)+Index(helmet)==0)
+            Vector4 styles = new Vector4(RiderCatalog.Choice(jerseyStyle), RiderCatalog.Choice(shortsStyle),
+                RiderCatalog.Choice(shoesStyle), RiderCatalog.Choice(helmetStyle));
+            material.SetVector("_KitStyles", styles);
+            if(styles == Vector4.zero && Index(jersey)+Index(shorts)+Index(shoes)+Index(helmet)==0)
             {
                 material.DisableKeyword("RIDER_KIT");
                 return;

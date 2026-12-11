@@ -1,9 +1,16 @@
 Shader "Trilha/Acabamento noturno"
 {
     Properties {
+        _Uniforms("Uniformes",2D)="black"{}
+        [HideInInspector] _KitStyles("Modelos por peça",Vector)=(0,0,0,0)
         _KitRegions("Camisa, bermuda, sapatilhas e capacete",2D)="black"{}
         _BaseMap("Cor", 2D) = "white" {}
         _NormalMap("Normal tangente", 2D) = "bump" {}
+        [HideInInspector] _JerseyColor("Camisa",Vector)=(0,0,0,0)
+        [HideInInspector] _ShortsColor("Bermuda",Vector)=(0,0,0,0)
+        [HideInInspector] _ShoeColor("Sapatilhas",Vector)=(0,0,0,0)
+        [HideInInspector] _HelmetColor("Capacete",Vector)=(0,0,0,0)
+        [HideInInspector] _Studio("Provador", Float) = 0
         _CarHalfLength("Meio comprimento", Float) = 0
         _AlternatePaint("Verniz da segunda carroceria", Vector) = (0,0,0,0)
         _Architecture("Iluminação de fachada", Float) = 0
@@ -20,18 +27,18 @@ Shader "Trilha/Acabamento noturno"
             #pragma multi_compile_local _ RIDER_KIT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
-            struct Input { float3 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; };
-            struct Vary { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 n:TEXCOORD2; float4 t:TEXCOORD3; float3 car:TEXCOORD4; };
+            struct Input {float2 panel:TEXCOORD1; float3 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; };
+            struct Vary { float2 panel:TEXCOORD5; float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 n:TEXCOORD2; float4 t:TEXCOORD3; float3 car:TEXCOORD4; };
             #include "Assets/Trilha/Shaders/RiderKit.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
             TEXTURE2D(_MetalRough); SAMPLER(sampler_MetalRough);
             TEXTURE2D(_WaterfrontReflection); SAMPLER(sampler_WaterfrontReflection);
             float4 _AlternatePaint;
-            float _PromenadeDistance, _Architecture, _CarHalfLength;
+            float _Studio, _PromenadeDistance, _Architecture, _CarHalfLength;
             Vary vert(Input a)
             {
-                Vary o; o.world=TransformObjectToWorld(a.p); o.pos=TransformWorldToHClip(o.world);
+                Vary o; o.panel=a.panel; o.world=TransformObjectToWorld(a.p); o.pos=TransformWorldToHClip(o.world);
                 o.car=float3(a.p.x,a.p.z,-a.p.y); o.uv=a.uv; o.n=TransformObjectToWorldNormal(a.n);
                 o.t=float4(TransformObjectToWorldDir(a.t.xyz),a.t.w*GetOddNegativeScale()); return o;
             }
@@ -46,8 +53,24 @@ Shader "Trilha/Acabamento noturno"
                 base=SRGBToLinear(base);
                 #endif
                 #ifdef RIDER_KIT
-                base=ApplyRiderKit(base,i.uv);
+                base=ApplyRiderKit(base,i.uv,i.panel);
                 #endif
+                if (_Studio > .5)
+                {
+                    // Camera-relative softbox and edge light, independent of the current trail and song.
+                    float3 viewNormal = mul((float3x3)UNITY_MATRIX_V, n);
+                    float3 lamp = normalize(float3(.62,.75,.8));
+                    float keyLight = saturate(dot(viewNormal,lamp)*.82+.18);
+                    float3 fill = lerp(float3(.31,.26,.25),float3(.53,.65,.79),viewNormal.y*.5+.5);
+                    float2 finish = SAMPLE_TEXTURE2D(_MetalRough,sampler_MetalRough,i.uv).gb;
+                    float highlight = pow(saturate(dot(viewNormal,normalize(lamp+float3(0,0,1)))),exp2(8-6*finish.x));
+                    float edge = pow(1-saturate(viewNormal.z),3);
+                    float rim = saturate(dot(viewNormal,float3(-.85,.8,.04)));
+                    float3 color = base * (fill + float3(1.18,1.02,.86) * keyLight);
+                    color += lerp(.055,base,finish.y)*highlight*(1.55-finish.x);
+                    color += edge * (.055 + .63*rim) * float3(.85,1,.96);
+                    return half4(color,1);
+                }
                 if (_AlternatePaint.w>.5)
                 {
                     float peak=max(base.r,max(base.g,base.b));

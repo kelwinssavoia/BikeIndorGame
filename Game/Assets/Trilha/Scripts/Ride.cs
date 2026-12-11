@@ -19,6 +19,7 @@ namespace Trilha
     public sealed class Ride
     {
         public readonly Course Course;
+        public AdventureRun Story => Course.Story;
         public readonly int Difficulty, Comfort;
         public Stage State { get; private set; } = Stage.Ready;
         public string Reason { get; private set; } = "";
@@ -82,12 +83,13 @@ namespace Trilha
 
         public bool BendZone => ApproachingBend(out _);
 
-        public bool Enforce => State == Stage.Riding && !Chased && !Swarmed && !BendZone && !Airborne && Grace <= 0;
+        public bool Enforce => Story == null && State == Stage.Riding && !Chased && !Swarmed && !BendZone && !Airborne && Grace <= 0;
 
         bool CrawlingOnBrake => Enforce && Braking && Speed < SpeedFor(Target*.5f);
         const float LowCadenceLimit = 10f;
         bool SprintCadenceActive => State == Stage.Riding && Chased && ChaseTime >= PounceDuration && !SprintInterrupted;
-        public float MinimumCadence => SprintCadenceActive ? ChaseGoal : SwarmCadenceActive ? SwarmGoal : Enforce ? Target : 0;
+        public float MinimumCadence => Story?.Fighting == true ? Story.Cruise(Comfort) + 1 :
+            SprintCadenceActive ? ChaseGoal : SwarmCadenceActive ? SwarmGoal : Enforce ? Target : 0;
 
         public int SecondsToIncreaseCadence
         {
@@ -238,9 +240,9 @@ namespace Trilha
 
         float flightRemaining, flightDuration, launchSpeed, rampHeight, stable, reentry;
         int lastCleared = -1;
-        public Ride(int seed, int difficulty, int comfort, int firstRegion = 0)
+        public Ride(int seed, int difficulty, int comfort, int firstRegion = 0, AdventureChapter chapter = null, int checkpoint = 0, bool broadcast = false)
         {
-            Course = new Course(seed, firstRegion, difficulty);
+            Course = new Course(seed, firstRegion, difficulty, chapter, checkpoint, broadcast);
             Difficulty = difficulty;
             Comfort = Mathf.Max(1, comfort);
         }
@@ -328,7 +330,7 @@ namespace Trilha
             }
         }
 
-        public void Tick(float dt, float rhythm, bool duck, float brake)
+        public void Tick(float dt, float rhythm, bool duck, float brake, bool fire = false)
         {
             if (State == Stage.Ready)
             {
@@ -443,7 +445,7 @@ namespace Trilha
                 if (Distance > s.Exit)
                 {
                     lastCleared = s.Index;
-                    if (s.Kind != Challenge.Jaguar) Cleared++;
+                    if (s.Kind != Challenge.Jaguar && s.Kind != Challenge.OpenTrail) Cleared++;
                     if (s.Kind == Challenge.Bend)
                     {
                         Grace = 2;
@@ -460,6 +462,11 @@ namespace Trilha
             AdvancePursuit(dt);
             AdvanceSwarm(dt);
             if (State == Stage.Finished) return;
+            if (Story != null)
+            {
+                Story.Advance(this, before, dt, fire);
+                return;
+            }
             if (Enforce)
             {
                 if (Rhythm < Target || CrawlingOnBrake)

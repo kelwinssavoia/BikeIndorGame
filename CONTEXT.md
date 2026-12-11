@@ -14,6 +14,12 @@ _Evitar_: conta online, login.
 **Faixa:** uma das três posições laterais disponíveis sobre a mesma trilha.
 _Evitar_: estrada independente, pista reta obrigatória.
 
+**Corrida:** disputa de posição com outros ciclistas num circuito fechado. O nível define o número de voltas, o ritmo do pelotão e a colocação necessária para avançar.
+
+**Direção livre:** controle contínuo da trajetória da bike em toda a largura da pista de corrida. A inclinação do analógico determina quanto a bike vira.
+
+**Vácuo:** bônus de velocidade obtido ao pedalar alinhado atrás de outro ciclista na corrida.
+
 **Trecho:** parte da trilha com desafios e condições de passagem definidos, como uma curva, uma rampa ou uma sequência de obstáculos.
 
 **Ritmo de pedalada:** medida de movimento obtida da passagem do ímã pelo sensor e interpretada conforme a calibração da bike.

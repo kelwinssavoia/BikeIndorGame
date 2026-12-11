@@ -56,7 +56,7 @@ public static class OrlaChecks
 
     static void Seated(Transform root, RiderCharacter character)
     {
-        var rider = new Cyclist(root, new Material(Resources.Load<Shader>("TrailColor")), character);
+        var rider = new Cyclist(root, character);
         rider.ShowNightKit(true);
         var skin = root.GetComponentInChildren<SkinnedMeshRenderer>();
         var kit = new RiderKit { jersey = 2, shorts = 5, shoes = 4, helmet = 3 };
@@ -96,13 +96,14 @@ public static class OrlaChecks
         try
         {
             float gap = Traffic(root.transform);
-            foreach (var character in new[] { RiderCharacter.Man, RiderCharacter.Woman })
+            foreach (var entry in RiderCatalog.All)
             {
+                var character = entry.Character;
                 var subject = new GameObject(character.ToString());
                 subject.transform.SetParent(root.transform);
                 Seated(subject.transform, character);
             }
-            return $"Cinco carrocerias. Menor distância entre centros na mesma faixa em uma hora: {gap:F1} m. Quadril e pedalada dos dois ciclistas passaram.";
+            return $"Cinco carrocerias. Menor distância entre centros na mesma faixa em uma hora: {gap:F1} m. Quadril e pedalada dos oito ciclistas passaram.";
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }

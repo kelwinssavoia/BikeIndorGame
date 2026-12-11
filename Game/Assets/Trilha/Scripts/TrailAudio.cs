@@ -14,13 +14,16 @@ namespace Trilha
         Record,
         Stop,
         Tree,
-        Impact
+        Impact,
+        Pulse,
+        Spark,
+        Burst
     }
 
     public sealed class TrailAudio
     {
         readonly AudioSource source, wind, pulse;
-        readonly AudioClip[] clips = new AudioClip[(int)Cue.Impact+1];
+        readonly AudioClip[] clips = new AudioClip[(int)Cue.Burst+1];
         public TrailAudio(GameObject owner)
         {
             source = owner.AddComponent<AudioSource>();
@@ -110,6 +113,24 @@ namespace Trilha
             }
             clips[(int)Cue.Tree]=Impact("Queda de árvore",true);
             clips[(int)Cue.Impact]=Impact("Impacto no solo",false);
+            void Arcade(Cue cue, float duration, float start, float sweep, float grit)
+            {
+                var data = new float[(int)(rate * duration)];
+                float rumble = 0;
+                for (int i = 0; i < data.Length; i++)
+                {
+                    float t = i / (float)rate, a = t / duration;
+                    rumble += .24f * ((float)random.NextDouble() * 2 - 1 - rumble);
+                    float tone = Mathf.Sin(2 * Mathf.PI * (start + sweep * a * .5f) * t);
+                    data[i] = (.16f * tone + grit * rumble) * (1 - a) * (1 - a) * Mathf.Min(t * 160, 1);
+                }
+                var clip = AudioClip.Create(cue.ToString(), data.Length, 1, rate, false);
+                clip.SetData(data, 0);
+                clips[(int)cue] = clip;
+            }
+            Arcade(Cue.Pulse, .19f, 940, -840, .14f);
+            Arcade(Cue.Spark, .13f, 390, 890, .54f);
+            Arcade(Cue.Burst, .91f, 116, -90, .92f);
         }
 
         public void Air(bool moving, float speed, float alarm, float dt)

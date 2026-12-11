@@ -16,7 +16,9 @@ namespace Trilha
         Neon,
         Music,
         ProfileEditor,
-        Studio
+        Studio,
+        Adventure,
+        Coast
     }
 
     public sealed partial class TrailGame : MonoBehaviour
@@ -27,7 +29,7 @@ namespace Trilha
         GameObject trailScenery;
         Forest forest;
         Cyclist cyclist;
-        readonly Cyclist[] profileCyclists = new Cyclist[2];
+        readonly Cyclist[] profileCyclists = new Cyclist[RiderCatalog.All.Length];
         Material trailMaterial;
         TrailDust dust;
         Jaguar jaguar;
@@ -54,7 +56,9 @@ namespace Trilha
         int lastCleared;
         string Category => Result.Group(ride.Course.Seed, Course.Version, P.difficulty, P.free, P.usb, ride.Course.FirstRegion);
 
-        float Rhythm => P.usb ? usb.Stream.PerMinute / Mathf.Max(1, P.pulses) : sim.Rhythm;
+        bool UsingUsb => page == Page.Coast ? coastUsb :
+            page == Page.Adventure || (playing && ride.Story != null) ? !storySim : P.usb;
+        float Rhythm => UsingUsb ? usb.Stream.PerMinute / Mathf.Max(1, P.pulses) : sim.Rhythm;
 
         bool playing => page == Page.Ride;
 
@@ -107,8 +111,9 @@ namespace Trilha
 
         void ApplyCharacter()
         {
-            int index = P.character == RiderCharacter.Woman ? 1 : 0;
-            var next = profileCyclists[index] ??= new Cyclist(transform, trailMaterial, (RiderCharacter)index);
+            int index = RiderCatalog.Index(P.character);
+            var next = profileCyclists[index] ??= new Cyclist(transform, RiderCatalog.All[index].Character, P.bicycle, P.bikePaint);
+            next.SetBike(P.bicycle, P.bikePaint);
             next.SetOutfit(P.kit);
             if (cyclist == next) return;
             cyclist?.Hide();
@@ -118,6 +123,7 @@ namespace Trilha
 
         void Go(Page target)
         {
+            if (page == Page.Coast && target != Page.Coast) LeaveCoast();
             if (page == Page.ProfileEditor && target != page && outfitStage) outfitStage.SetActive(false);
             if (page == Page.Studio && target != Page.Studio) ReleaseStudio();
             if (page == Page.Music && target != Page.Music)
@@ -142,7 +148,10 @@ namespace Trilha
             historyPage = 0;
             historyCategory = null;
             if (target == Page.Home)
+            {
+                if (!P.usb && usb.Port != null && usb.Port.Length > 0) usb.Dispose();
                 ride = new Ride(Course.RecordSeed, P.difficulty, P.comfort, P.free ? P.firstRegion : 0);
+            }
         }
 
         void Begin()
@@ -154,11 +163,16 @@ namespace Trilha
             }
 
             int seed = P.free ? Guid.NewGuid().GetHashCode() : Course.RecordSeed;
-            ride = new Ride(seed, P.difficulty, P.comfort, P.free ? P.firstRegion : 0);
+            StartRide(new Ride(seed, P.difficulty, P.comfort, P.free ? P.firstRegion : 0));
+        }
+
+        void StartRide(Ride next)
+        {
+            ride = next;
             weather.ResetLamp();
             sim = new SimPedal();
             latest = null;
-            previousBest = records.Best(Category, P.id);
+            previousBest = ride.Story == null ? records.Best(Category, P.id) : 0;
             accumulator = 0;
             saved = false;
             sensorGeneration = usb.Stream.Generation;
@@ -173,7 +187,7 @@ namespace Trilha
         void Sound(Cue cue) => sounds.Play(cue, P.muted);
         void Resume()
         {
-            if (P.usb && !usb.Connected)
+            if (UsingUsb && !usb.Connected)
                 return;
             sensorGeneration = usb.Stream.Generation;
             ride.Resume();
@@ -192,6 +206,13 @@ namespace Trilha
             if (saved)
                 return;
             saved = true;
+            if (ride.Story != null)
+            {
+                SaveAdventure();
+                selected = 0;
+                if (ride.Fall == FallCause.None) Sound(ride.Story.Complete ? Cue.Record : Cue.Stop);
+                return;
+            }
             latest = new Result
             {
                 profile = P.id,
@@ -222,8 +243,9 @@ namespace Trilha
             if (records == null)
                 return;
             float dt = Time.unscaledDeltaTime;
-            if (P.usb)
+            if (UsingUsb)
                 usb.Poll(Time.realtimeSinceStartup);
+            if (page == Page.Coast) { UpdateCoast(dt); return; }
             if (page == Page.Studio) { UpdateStudio(); return; }
             if (page == Page.Neon)
             {
@@ -232,7 +254,7 @@ namespace Trilha
             }
             if (playing)
             {
-                if (P.usb && (ride.State == Stage.Riding || ride.State == Stage.Ready) && (!usb.Connected || usb.Stream.Generation != sensorGeneration))
+                if (UsingUsb && (ride.State == Stage.Riding || ride.State == Stage.Ready) && (!usb.Connected || usb.Stream.Generation != sensorGeneration))
                     ride.Hold(false, "Sensor USB desconectado ou reiniciado.");
                 if (ride.State == Stage.Riding || ride.State == Stage.Ready)
                     PlayInput(dt);
@@ -251,6 +273,9 @@ namespace Trilha
                 cyclist.Restore();
             }
             cyclist.Draw(ride, !playing, dt);
+            if (playing && ride.Story != null)
+                (combatView ??= new AdventureView(trailScenery.transform, trailMaterial)).Draw(ride, cyclist, dt);
+            else combatView?.Hide();
             dust.Draw(ride, playing, dt, weather.Rain);
             bool caught=ride.Fall==FallCause.Ambush || ride.Fall==FallCause.Jaguar;
             bool first=fallRide!=ride;
@@ -268,7 +293,7 @@ namespace Trilha
                 if(before<FallDuration && fallAge>=FallDuration)
                 {
                     ragdoll?.Freeze();
-                    Sound(latest.meters>previousBest ? Cue.Record : Cue.Stop);
+                    Sound(latest != null && latest.meters > previousBest ? Cue.Record : Cue.Stop);
                 }
             }
             else jaguar.Draw(ride, playing, dt);
@@ -327,12 +352,30 @@ namespace Trilha
                 ride.Jump();
             bool duck = Controls.Held(P, Command.Duck) || (pad?.leftStick.y.ReadValue() ?? 0) < -.65f;
             float brake = Controls.Brake(P);
+            var battle = ride.Story;
+            bool fire = battle != null && Controls.Held(P, Command.Pulse);
+            int wave = battle?.Passed ?? 0, shots = battle?.Shots ?? 0, hits = battle?.Hits ?? 0;
+            int health = battle?.Health ?? 0, blocks = battle?.Blocks ?? 0;
+            bool warning = battle?.Targeted == true;
             const float step = 1f / 120;
             accumulator += Mathf.Min(dt, .25f);
             while (accumulator >= step)
             {
-                ride.Tick(step, Rhythm, duck, brake);
+                ride.Tick(step, Rhythm, duck, brake, fire);
                 accumulator -= step;
+            }
+            if (battle != null)
+            {
+                if (battle.Shots > shots) Sound(Cue.Pulse);
+                if (battle.Hits > hits) Sound(Cue.Spark);
+                if (battle.Blocks > blocks) Sound(Cue.Clear);
+                if (battle.Health < health) Sound(Cue.Impact);
+                if (battle.Targeted && !warning) Sound(Cue.Warning);
+                if (battle.Passed > wave)
+                {
+                    Sound(Cue.Burst);
+                    SaveAdventure();
+                }
             }
 
             if (ride.Airborne != wasAir)
@@ -352,7 +395,7 @@ namespace Trilha
         void ReadSimPedal()
         {
             var kb = Keyboard.current;
-            if (!P.usb)
+            if (!UsingUsb)
             {
                 sim.Scroll(Mouse.current?.scroll.ReadValue().y ?? 0, P.sensitivity);
                 if (kb?.pageUpKey.wasPressedThisFrame == true)
@@ -388,6 +431,12 @@ namespace Trilha
                 float height = 2.08f - .47f*motion + chase*.66f + ride.Height*.38f + ride.DeckHeight*.85f;
                 var loc=Relative(d-pullback, shoulder, Mathf.Lerp(height,1.39f,under));
                 var target=Relative(d+8f-chase*4,ride.Side*.33f+lookout*2.55f+jaguar.Bank*chase*.32f,.65f+ride.Height*.25f+ride.DeckHeight*.7f);
+                if (ride.Story != null)
+                {
+                    float duel = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(ride.Story.StartAt - 12, ride.Story.StartAt, d));
+                    loc += Vector3.up * (duel * .92f);
+                    target += Vector3.up * (duel * .27f);
+                }
                 if (jaguar.Visible)
                 {
                     var rider = Relative(d,ride.Side,1.05f+ride.Height+ride.DeckHeight);
@@ -435,6 +484,7 @@ namespace Trilha
 
         void OnApplicationFocus(bool focus)
         {
+            if (!focus && page == Page.Coast) PauseCoast("A janela do jogo perdeu o foco.");
             if (!focus && page == Page.Studio) PauseStudio();
             if (!focus && page == Page.Neon) HoldNeon("A janela perdeu o foco.");
             if (!focus && playing && ride != null && (ride.State == Stage.Riding || ride.State == Stage.Ready))

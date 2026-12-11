@@ -10,7 +10,7 @@ namespace Trilha
         Ramp,
         Bend,
         Hill,
-        Jaguar, Snake, Deer, Bird, Hive
+        Jaguar, Snake, Deer, Bird, Hive, OpenTrail
     }
 
     // A jaguar encounter reserves two slots for an uninterrupted sprint.
@@ -96,12 +96,14 @@ namespace Trilha
         public const float Lane = 2.25f;
         public readonly int Seed, FirstRegion, Spacing;
         readonly int difficulty;
-        public Course(int seed, int firstRegion = 0, int difficulty = 0)
+        public readonly AdventureRun Story;
+        public Course(int seed, int firstRegion = 0, int difficulty = 0, AdventureChapter chapter = null, int checkpoint = 0, bool broadcast = false)
         {
             Seed = seed;
             FirstRegion = Mathf.Clamp(firstRegion, 0, 4);
             this.difficulty = Mathf.Clamp(difficulty, 0, 2);
             Spacing = 40 - 4 * this.difficulty;
+            if (chapter != null) Story = new AdventureRun(chapter, checkpoint, broadcast, Spacing);
         }
 
         public uint Hash(int index, int salt)
@@ -119,6 +121,7 @@ namespace Trilha
 
         public Section At(int index)
         {
+            if (Story != null) return Story.SectionAt(this, index);
             int block = Mathf.FloorToInt(index / 12f);
             int slot = index - block * 12;
             int chase = 5 + (int)(Hash(block, 11) % 3);
@@ -183,7 +186,7 @@ namespace Trilha
 
         public Section? TrailAnimal(int block)
         {
-            if(block<0) return null;
+            if(block<0 || Story != null) return null;
             ref var cached=ref crossings[block%crossings.Length];
             if(!cached.Valid || cached.Block!=block)
                 cached=new CrossingCache { Valid=true, Block=block, Encounter=ChooseCrossing(block) };
@@ -230,6 +233,7 @@ namespace Trilha
 
         public Section NextJaguar(float distance)
         {
+            if (Story != null) return new Section(-1, Challenge.OpenTrail, 0, float.PositiveInfinity, float.PositiveInfinity, 0);
             int block = Mathf.FloorToInt(distance / (12 * Spacing));
             int Slot(int group) => group * 12 + 5 + (int)(Hash(group, 11) % 3);
             var s = At(Slot(block));

@@ -13,7 +13,8 @@ namespace Trilha
         Brake,
         Pause,
         Rest,
-        Lamp
+        Lamp,
+        Pulse
     }
 
     public static class Controls
@@ -27,7 +28,8 @@ namespace Trilha
             "Frear",
             "Pausar",
             "Recuperação",
-            "Farol"
+            "Farol",
+            "Disparo / escudo"
         };
         public static readonly string[] Keys =
         {
@@ -38,7 +40,8 @@ namespace Trilha
             "leftShift",
             "escape",
             "r",
-            "f"
+            "f",
+            "c"
         };
         public static readonly string[] Pad =
         {
@@ -49,7 +52,8 @@ namespace Trilha
             "leftTrigger",
             "start",
             "select",
-            "buttonNorth"
+            "buttonNorth",
+            "buttonWest"
         };
         public static void Prepare(Profile p)
         {

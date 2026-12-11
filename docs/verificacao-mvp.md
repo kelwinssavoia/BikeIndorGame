@@ -183,3 +183,52 @@ O teste de perfis no player macOS seleciona as quatro peças pelo controle, alte
 ## Geometria facial da versão 0.3.1
 
 A verificação `Game/Verification/FaceShape.cs` mede a posição dos vértices da região facial em relação ao crânio, aplicando as matrizes e os pesos de animação do Unity. Na bicicleta de estrada e na de cadência, 6.812 vértices foram acompanhados em 16 poses, com desvio máximo de 0,087 mm. O teste falha se o desvio ultrapassar 1 mm. O teste de perfis também abre o rosto no provador dentro do aplicativo para macOS. [Comparação no provador](imagens/comparacao-rosto.jpg)
+
+## Rota Bruta
+
+Em 11 de dezembro de 2026, o teste de regras percorreu 28.338 m em 153 confrontos. Para cada combinação de três dificuldades e ritmos confortáveis de 30, 60 e 100 ciclos/min, o teste completou as cinco fases e repetiu a última com a outra escolha. Foram 783 acertos e 193 bloqueios. O teste também cobriu pausa, ausência de pedalada, fuga do alvo, captura, perda da blindagem, retorno ao confronto, gravação dos finais e separação entre treino, campanha, ranking e perfis.
+
+O player de verificação percorre a primeira fase com um controle virtual. Executa o menu pelo direcional e A, alinha a bike, aperta X, desvia dos buracos, abaixa na passarela, acompanha Vespa pelo retrovisor e usa o escudo. Confere o ponto de retorno no disco e a liberação da segunda fase. O teste USB usa uma porta serial virtual do macOS com mensagens BIKE1 de 65 RPM e injeta scroll durante a preparação para conferir que o treino não interfere. O hardware físico continua pendente de avaliação.
+
+Com o Unity aberto, execute na raiz do projeto.
+
+```sh
+unity command --project-path ./Game script run --file Verification/AdventureChecks.cs --entry AdventureChecks.Main
+unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 180
+"Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -rotaBruta -screen-width 1440 -screen-height 810 -screen-fullscreen 0 -logFile "$PWD/Builds/Verification/rota-treino.log"
+python3 Game/Verification/AdventureUsb.py
+```
+
+Os relatórios ficam em `Builds/Verification/rota-treino.txt` e `Builds/Verification/rota-usb.txt`. O aplicativo jogável local fica em `Builds/RotaBruta/BikeIndoor.app`.
+
+## Costa do Farol
+
+O teste de regras simula nove corridas, com três ritmos por nível. Verifica direção proporcional, frenagem, perda de velocidade no acostamento, vácuo, contato entre bicicletas, chegada decidida dentro do mesmo passo de simulação e contagem de voltas. Também testa a pausa de todos os participantes, a distância através da linha de chegada, a classificação pelo menor tempo de cada perfil e os desbloqueios separados por entrada. A prova sem virar a 120 RPM termina fora do pódio.
+
+O aplicativo de teste usa um perfil temporário e um controle virtual. Ele entra pelo menu, pilota com o analógico, pausa, retoma, termina o nível Estreante, verifica a gravação, inicia e abandona o nível Esporte e volta à trilha. Na variante USB, uma porta serial virtual transmite mensagens BIKE1 de 65 RPM. O teste injeta scroll e RT para conferir a exclusividade da bike. Interrompe o sinal por três segundos e confere se o cronômetro fica parado até a reconexão e a retomada. O controle e a bicicleta físicos ainda precisam ser avaliados.
+
+Com o Editor aberto, execute na raiz do projeto.
+
+```sh
+unity command --project-path ./Game script run --file Verification/CoastChecks.cs --entry CoastChecks.Main
+unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 180
+"Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -costaDoFarol -screen-width 1440 -screen-height 810 -screen-fullscreen 0 -logFile "$PWD/Builds/Verification/farol-sim.log"
+python3 Game/Verification/CoastUsb.py
+```
+
+Os relatórios ficam em `Builds/Verification/farol-sim.txt` e `Builds/Verification/farol-usb.txt`. O aplicativo jogável local fica em `Builds/CostaDoFarol/BikeIndoor.app`.
+
+## Elenco no Unity
+
+Em 11 de dezembro de 2026, o Unity verificou os 64 pares de ciclista e bicicleta em 24 poses de uma volta completa do pedal. O maior desvio dos punhos e tornozelos em relação aos alvos foi de 0,0045 mm. O teste também confere a posição dos cubos, o giro da roda, o alinhamento dos pedivelas, os quatro grupos de roupa, a pintura e a presença de seis personagens distintos na corrida.
+
+O aplicativo de verificação usa um perfil temporário e um controle virtual. Percorre os oito conjuntos, mistura peças, pinta o quadro, troca de bicicleta com a mesma ciclista, salva, cancela uma edição, relê o arquivo e compara os modelos na trilha, na largada do circuito, na queda e na orla. As imagens e o relatório ficam em `Builds/Verification/Elenco/`. O aplicativo para jogar fica em `Builds/Elenco/BikeIndoor.app`.
+
+Com o projeto aberto no Unity, execute na raiz do repositório.
+
+```sh
+unity recompile --project-path ./Game
+unity command --project-path ./Game script run --file Verification/ElencoChecks.cs --entry ElencoChecks.Main
+unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 180
+"Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -perfisLocais -screen-width 1440 -screen-height 810 -screen-fullscreen 0 -logFile "$PWD/Builds/Verification/perfis-elenco.log"
+```

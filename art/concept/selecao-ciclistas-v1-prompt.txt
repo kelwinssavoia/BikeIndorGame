@@ -1,0 +1,22 @@
+Gerado com o ImageGen integrado.
+Referências do projeto
+art/generated/elenco/Rostos.jpg
+art/generated/elenco/Elenco.jpg
+
+Use case: stylized-concept
+Crie uma única imagem horizontal 16:9 de arte conceitual para a seleção de personagens de um jogo brasileiro de ciclismo. Exatamente OITO ciclistas adultos, quatro homens na fileira superior e quatro mulheres na inferior. Use as duas imagens do projeto como referência visual de identidade, cor e equipamento. Faça retratos de ação inéditos e expressivos em 3D estilizado, com silhuetas claras, rostos bem esculpidos e formas simples levemente facetadas. Acabamento de arte de capa de um jogo de aventura esportiva.
+
+A imagem inteira é um mosaico de quatro colunas por duas linhas de tamanho igual, sem margem externa, com separações finas em azul-petróleo escuro. Em cada quadro, um único personagem grande, em vista de três quartos frontal, do topo do capacete inteiro até a cintura, inclinado sobre sua própria bicicleta em movimento, com parte do guidão e luvas visíveis na base. Varie o ângulo, a expressão e a atitude. Os dois primeiros de cada linha olham levemente para a direita, os dois últimos levemente para a esquerda. Cada rosto precisa ter personalidade própria e ser fácil de reconhecer mesmo em miniatura. Luz de sol dourada recortando capacetes e cabelos, sombras coloridas, olhos vivos e reflexos bem controlados. Ao fundo de cada retrato, paisagem simplificada de serra, com camadas de morros, copas de floresta low poly e céu iluminado. Use uma variação de cor harmonizada com o uniforme a cada quadro. Preserve o contraste dos rostos.
+
+Na base de cada quadro coloque uma única legenda esportiva em letras maiúsculas, sans serif condensada, pesada, levemente inclinada, com o número na cor viva do uniforme e o nome em marfim sobre uma pequena faixa diagonal azul-marinho. Mantenha todas as legendas alinhadas e igualmente legíveis. Ordem e texto exatos da esquerda para a direita:
+Linha superior de homens
+"07 DAVI" — pele morena, barba castanha aparada, capacete turquesa, camisa laranja com faixa creme, sorriso confiante.
+"12 CAIO" — pele clara, sem barba, óculos esportivos espelhados laranja, capacete branco e azul, camisa azul royal com detalhe amarelo-limão, postura veloz.
+"24 BENTO" — homem negro de pele escura, robusto, barba preta cheia curta, capacete preto com pala e filete laranja, camisa amarelo-ouro com mangas de proteção pretas, olhar determinado.
+"36 RAUL" — veterano bronzeado, barba e bigode brancos, marcas de expressão, capacete terracota, camisa verde sálvia e creme, sorriso tranquilo.
+Linha inferior de mulheres
+"15 ISA" — pele clara com sardas, cabelo ruivo em rabo de cavalo ao vento, capacete branco com turquesa, camisa turquesa, sorriso aberto.
+"28 BIA" — mulher negra de pele escura, cabelo crespo preso em puff atrás do capacete lilás, pequenas argolas douradas, camisa violeta com detalhes dourados, olhar confiante.
+"43 YUMI" — mulher de ascendência japonesa, cabelo preto curto, capacete e camisa vermelho-coral com faixa branca, expressão concentrada.
+"58 JOANA" — pele marrom, trança escura longa com elástico amarelo, capacete verde-escuro com pala, camisa verde-limão e mangas verde-escuras, sorriso de quem está se divertindo.
+Só Caio usa óculos. Capacetes de ciclismo ventilados com tiras ajustadas. Sem outras palavras, marcas comerciais, título, botões, interface adicional, pessoas repetidas ou figurantes.

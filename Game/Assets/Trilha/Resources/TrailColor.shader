@@ -115,6 +115,7 @@ Shader "Trilha/Sunlit valley"
                 lit+=albedo*float3(.97,.91,.79)*lamp*(.28+night*.73);
                 // Reflective sign enamel stays readable in shadow and catches the headlamp.
                 if(type==7) lit=max(lit,albedo*(.73-.44*night+.58*lamp));
+                if(type==8) lit=albedo*(1.07+.08*sin(_TrailClock.y*11));
                 #if defined(JAGUAR_COAT)
                 float rim=pow(1-saturate(dot(eye,n)),2.8);
                 lit+=albedo*(.065+rim*.20)*(1-night*.65);

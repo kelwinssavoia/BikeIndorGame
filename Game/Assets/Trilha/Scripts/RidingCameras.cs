@@ -10,7 +10,8 @@ namespace Trilha
         RenderTexture mirror;
         void UpdateMirror()
         {
-            bool visible=playing && ride.State==Stage.Riding && (ride.Chased && ride.ChaseTime>Ride.PounceDuration ||
+            bool pursuit = ride.Story?.Fighting == true && ride.Story.Enemy.Escape;
+            bool visible=playing && ride.State==Stage.Riding && (pursuit || ride.Chased && ride.ChaseTime>Ride.PounceDuration ||
                 ride.TreeTriggered && ride.TreeAge<Ride.TreeFallSeconds+1.4f);
             if(!visible)
             {
@@ -41,13 +42,20 @@ namespace Trilha
             var course=ride.Course;
             var eye=course.Point(d-1.24f,ride.Side,1.57f+ride.Height+ride.DeckHeight)-Vector3.forward*d;
             var aim=course.Point(d-9,ride.Side*.28f+.52f*ride.ChaseSection.AmbushBank,1.04f)-Vector3.forward*d;
+            if (pursuit)
+            {
+                eye = course.Point(d - .6f, ride.Side * .45f, 1.46f) - Vector3.forward * d;
+                aim = course.Point(d - ride.Story.Gap, ride.Story.Side, 1.24f) - Vector3.forward * d;
+                rearCamera.fieldOfView = Mathf.Clamp(260 / ride.Story.Gap, 20, 72);
+            }
+            else rearCamera.fieldOfView = 58;
             rearCamera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye,Vector3.up));
         }
 
         void DrawMirror()
         {
             if(!rearCamera || !rearCamera.enabled) return;
-            float width=Mathf.Min(246,W*.30f), height=width*144/448, x=(W-width)*.5f;
+            float width=Mathf.Min(ride.Story != null ? 340 : 246,W*.30f), height=width*144/448, x=(W-width)*.5f;
             Box(x-2,14,width+4,height+4,Ink);
             GUI.DrawTextureWithTexCoords(new Rect(x,16,width,height),mirror,new Rect(1,0,-1,1));
         }

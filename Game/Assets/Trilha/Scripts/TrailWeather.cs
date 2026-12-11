@@ -119,7 +119,7 @@ namespace Trilha
         public void Draw(Ride ride, Cyclist cyclist, Camera cam, bool menu, bool muted, float dt)
         {
             float d = menu ? 0 : ride.Distance;
-            float region = d / RegionLength + ride.Course.FirstRegion;
+            float region = (ride.Story == null ? d / RegionLength : 0) + ride.Course.FirstRegion;
             int k = Mathf.FloorToInt(region) % 5;
             float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.68f, 1, region - Mathf.Floor(region)));
             var a = skies[k];

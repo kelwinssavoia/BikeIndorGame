@@ -22,6 +22,14 @@ As faixas esquerda, central e direita são posições laterais na mesma trilha. 
 
 A mudança de faixa é uma transição perceptível, rápida e controlável. Não deve atravessar obstáculos de forma invisível ou se transformar em um teletransporte. O intervalo mínimo entre ações, a possibilidade de trocar duas faixas seguidas e os ajustes no ar serão testados no protótipo.
 
+## Direção livre na Costa do Farol
+
+Na corrida, a bike pode ocupar qualquer posição entre os dois guarda-corpos. O analógico esquerdo controla o ângulo da bicicleta em relação à estrada. Ao soltar o analógico, a direção se estabiliza. A velocidade tende a levar a bike para fora da curva. Contornar por dentro encurta o caminho e sair do asfalto reduz a velocidade.
+
+Os cinco rivais escolhem trajetórias, desviam de outras bicicletas e aceleram nos 64 m finais. Se ficarem para trás, os dois rivais mais rápidos podem aumentar o ritmo para tentar alcançar o jogador. Pedalar no vácuo de outro ciclista aumenta em 8% a velocidade desejada. Para ultrapassar, é preciso sair de trás da roda.
+
+O minimapa representa a volta inteira. Os avisos de proximidade usam a distância ao redor do circuito, inclusive quando dois ciclistas estão em voltas diferentes. A classificação considera toda a distância acumulada. Depois que o jogador cruza a linha, o placar mostra os tempos de quem terminou e a distância restante dos demais naquele instante.
+
 ## Mapeamento de controle proposto
 
 | Entrada | Ação |
@@ -106,7 +114,7 @@ Trechos de recuperação programados devem ser inseridos em posições seguras e
 
 ## Perfis e competição offline
 
-Cada perfil possui nome, avatar, preferências, calibração, histórico de tentativas e melhores resultados. Não há cadastro online, autenticação ou serviço remoto necessário para jogar.
+Cada perfil guarda nome, emblema, ciclista, bicicleta, pintura do quadro, uniforme, preferências, calibração, histórico de tentativas e melhores resultados. O provador permite combinar os oito modelos de ciclista com as oito bicicletas e escolher o desenho e a cor de cada peça. O número nas costas pertence ao personagem. As escolhas visuais mantêm as regras de desempenho e as categorias de ranking. Não há cadastro online, autenticação ou serviço remoto necessário para jogar.
 
 O desafio de recorde combina uma semente de percurso com uma versão de conteúdo e regras. Semente igual sem versão igual não garante percurso comparável. A trilha livre terá sua própria categoria e registrará a semente usada.
 

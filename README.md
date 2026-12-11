@@ -1,16 +1,63 @@
 # Jogo de bike indoor
 
-Jogo pessoal para tornar o exercício na bicicleta ergométrica mais envolvente. O **Circuito Neon** transforma a pedalada em um jogo de ritmo numa avenida noturna. O outro modo é uma trilha infinita em três faixas, com curvas automáticas, buracos, troncos, subidas por faixa, passarelas baixas, perseguições de onça, rampas e curvas que exigem frenagem. A pedalada controla o avanço; um controle complementa as ações.
+Jogo pessoal para tornar o exercício na bicicleta ergométrica mais envolvente. Na corrida **Costa do Farol**, escolha sua trajetória e dispute a chegada com cinco ciclistas. Na aventura **Rota Bruta**, persiga ciclistas rivais e descubra o que aconteceu com sua irmã. O **Circuito Neon** transforma a pedalada em um jogo de ritmo numa avenida noturna. A **Trilha** é um percurso infinito em três faixas com obstáculos e perseguições de onça. A pedalada controla o avanço e o controle complementa as ações.
 
 ## Baixar e instalar no Mac
 
-**[Baixar Bike Indoor 0.3.2 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
+**[Baixar Bike Indoor 0.4.0 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
+
+[Notas da versão 0.4.0](https://github.com/kelwinssavoia/BikeIndorGame/releases/tag/v0.4.0) · [Verificar o download com SHA-256](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/SHA256SUMS.txt)
 
 Requer macOS 12 ou posterior em um Mac com chip da série M. Abra o DMG, arraste **BikeIndoor** para **Applications** e abra o jogo pela pasta **Aplicativos**. A versão usa assinatura local e o macOS pode solicitar confirmação ao abrir.
 
+## Ciclistas, roupas e bicicletas
+
+A versão 0.4.0 inclui oito ciclistas, oito bicicletas e um provador 3D. Escolha qualquer uma das 64 combinações e personalize o uniforme e o quadro.
+
+![Davi, Caio, Bento, Raul, Isa, Bia, Yumi e Joana no provador do jogo](docs/imagens/elenco-unity.jpg)
+
+1. Abra **Perfis e personalização → Personalizar ciclista** ou escolha **Criar perfil**.
+2. Escolha um dos oito ciclistas. A bicicleta original acompanha o personagem até você selecionar outra. A partir daí, trocar de ciclista mantém a bicicleta escolhida. Use **Quadro** para mudar a pintura.
+3. Em **Uniforme**, aplique um conjunto completo. Também dá para combinar camisa, bermuda, sapatilhas e capacete de ciclistas diferentes. Cada peça tem uma cor original e seis opções de cor. O botão **O** restaura a cor da peça.
+4. Confira o resultado pelas vistas **Conjunto**, **Lateral**, **Costas** e **Rosto**. **Usar originais** restaura a bicicleta e o uniforme do personagem atual. **Cancelar** descarta a edição.
+5. Escolha **Salvar alterações** ou **Criar e usar perfil**. As escolhas ficam no perfil local e valem na Trilha, no Circuito Neon, na Rota Bruta e na Costa do Farol.
+
+Use o mouse ou escolha uma linha com ↑ e ↓ e altere o valor com ← e → no teclado ou no direcional do controle. As bicicletas têm as mesmas regras de desempenho. [Ver o provador](docs/imagens/provador-elenco.png) · [Modelos do Blender](art/generated/elenco/README.md)
+
+## Corrida · Costa do Farol
+
+Abra **Corrida / Costa do Farol** no menu principal para disputar a chegada com cinco adversários.
+
+Cada volta tem 616 m. Passe pelo farol, contorne a costa, cruze a ponte e volte pela vila. Vire com o **analógico esquerdo** ou segure **←** ou **→**. Quanto mais inclinar o analógico, mais a bike vira. Use **LT** ou **Shift** para frear antes das curvas. O acostamento reduz a velocidade.
+
+Com o **sensor USB**, a pedalada vem da bike. Na **simulação**, use o **RT** para dosar a pedalada ou ajuste o ritmo com o scroll ou Page Up e Page Down. Se combinar as duas entradas simuladas, vale o maior ritmo. O RT fica disponível quando não está atribuído a outro comando.
+
+| Nível | Voltas | Ritmo do grupo | Objetivo |
+| --- | ---: | ---: | --- |
+| Estreante | 1 | 52 RPM | Chegar ao pódio |
+| Esporte | 2 | 69 RPM | Chegar em 1º ou 2º |
+| Elite | 3 | 86 RPM | Vencer |
+
+O ponto turquesa no minimapa é a sua bike. Os amarelos são os rivais. As etiquetas mostram quem está à frente. Os avisos nas laterais indicam a aproximação pelos lados ou por trás. Para ganhar até 8% de velocidade no vácuo, alinhe a bike entre 2 e 8 m atrás de um rival. Saia de lado antes de encostar para ultrapassar.
+
+Conclua o objetivo para liberar o nível seguinte. O histórico e o ranking registram as chegadas por tempo, com progresso independente por perfil e por tipo de pedalada. **Menu** ou **Esc** pausa o pelotão inteiro. Abandonar uma prova não altera os recordes.
+
+[Pelotão na pista](docs/imagens/costa-do-farol.png) · [Ponte da enseada](docs/imagens/costa-ponte.png) · [Testes](docs/verificacao-mvp.md#costa-do-farol)
+
+## Aventura · Rota Bruta
+
+Abra **Aventura / Rota Bruta**. A campanha começa com o sensor USB e usa a calibração do perfil. Em **Configurar trilha**, ajuste o ritmo confortável e a dificuldade. Para mudar os pulsos por ciclo, selecione **Sensor USB** em **Pedalada**. Sem a bike, escolha **Treinar sem sensor** e aumente o ritmo pelo scroll ou Page Up. Cada perfil tem progresso separado para treino e USB.
+
+- **Perseguição** — Entre no alcance de 16 m, alinhe a bike e segure **X** no controle ou **C** no teclado para disparar. Se a distância chegar a 32 m, o rival escapa.
+- **Fuga** — Veja o rival no retrovisor e abra 17 m de vantagem. Segure **X** ou **C** para bloquear um ataque. Saia da faixa vermelha para poupar energia.
+- **Recarga** — Cada metro repõe energia. As três barras vermelhas indicam a blindagem da bike. Ela volta ao máximo depois de cada confronto. A velocidade continua dependendo da pedalada.
+- **Campanha** — Conclua 14 confrontos em cinco fases. O jogo salva o próximo confronto da fase em andamento. Rejogar fases anteriores preserva os desbloqueios. Na última, alterne entre **Prêmio** e **Antena** para jogar os dois desfechos.
+
+[Perseguição a Rebite](docs/imagens/rota-bruta.png) · [Fuga de Vespa](docs/imagens/rota-bruta-fuga.png) · [Enredo e personagens, com spoilers](docs/rota-bruta.md) · [Testes](docs/verificacao-mvp.md#rota-bruta)
+
 ## Jogar no Mac
 
-No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Iniciar trilha** para o percurso na floresta. Em **Criar ou trocar perfil**, cada pessoa pode salvar o nome, o emblema e a escolha entre ciclista homem e mulher. **Editar perfil em uso** abre o provador. Escolha a cor da camisa, da bermuda, das sapatilhas e do capacete e confira o resultado no ciclista. **Ver rosto de perto** aproxima a câmera. Salve para usar o uniforme na trilha e no Circuito Neon. Cada perfil guarda as próprias cores e o histórico. [Ver o provador](docs/imagens/escolha-ciclista.jpg) No menu da música por notas, o botão **Perfil** permite trocar de ciclista antes da largada. O perfil inicial já usa o mouse. Durante a preparação de três segundos, gire a roda para cima para começar a pedalar. O ajuste permanece quando você solta a roda. Gire para baixo para desacelerar. O freio reduz a velocidade virtual mesmo quando você mantém o ritmo.
+No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Iniciar trilha** para o percurso na floresta. No menu da música por notas, o botão **Perfil** permite trocar de ciclista antes da largada. O perfil inicial já usa o mouse. Durante a preparação de três segundos, gire a roda para cima para começar a pedalar. O ajuste permanece quando você solta a roda. Gire para baixo para desacelerar. O freio reduz a velocidade virtual mesmo quando você mantém o ritmo.
 
 | Ação | Mouse ou teclado | Controle tipo Xbox |
 | --- | --- | --- |
@@ -20,6 +67,7 @@ No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Ini
 | Abaixar | Segurar ↓ | Segurar B ou analógico para baixo |
 | Frear | Segurar Shift esquerdo | Gatilho esquerdo, proporcional |
 | Ligar ou desligar o farol | F | Y |
+| Atirar ou proteger a bike na aventura | Segurar C | Segurar X |
 | Pausar | Esc | Menu |
 | Solicitar recuperação | R | View |
 
@@ -61,7 +109,7 @@ Abra **Circuito Neon → Estúdio de marcação**. *Blue* abre com o mapa do jog
 
 ## Trilha da serra
 
-As três faixas seguem o percurso de terra, com marcas de cal nos limites e um ramal ferroviário na encosta. A estação e a locomotiva ficam ao lado da pista. A bicicleta de trilha tem suspensão dianteira, transmissão, freios a disco e rodas raiadas. Os dois personagens de perfil acompanham a pedalada, o salto, a esquiva e as quedas. [Ver a largada na serra](docs/imagens/trilha-serra-ferrovia.jpg)
+As três faixas seguem o percurso de terra, com marcas de cal nos limites e um ramal ferroviário na encosta. A estação e a locomotiva ficam ao lado da pista. A bicicleta de trilha tem suspensão dianteira, transmissão, freios a disco e rodas raiadas. Os oito ciclistas acompanham a pedalada, o salto, a esquiva e as quedas. [Ver a largada na serra](docs/imagens/trilha-serra-ferrovia.jpg)
 
 ## Circuito Neon
 

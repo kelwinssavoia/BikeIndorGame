@@ -21,6 +21,7 @@ namespace Trilha
             "Tree_4_C"
         };
         Course course;
+        int wave;
         int localStart;
         Vector3 P(float d, float side, float height = 0)
         {
@@ -54,8 +55,19 @@ namespace Trilha
             if (course != route)
             {
                 course = route;
+                wave = route.Story?.Passed ?? 0;
                 for (int i = 0; i < Count; i++)
                     indices[i] = int.MinValue;
+            }
+            else if (course.Story != null && wave != course.Story.Passed)
+            {
+                wave = course.Story.Passed;
+                // A win schedules the next approach beyond the rider. Refresh only
+                // prebuilt chunks containing new obstacles or their signs.
+                if (!course.Story.Complete)
+                    for (int i = 0; i < Count; i++)
+                        if (indices[i] >= course.Story.FirstChange / Course.Length)
+                            indices[i] = int.MinValue;
             }
 
             int first = Mathf.FloorToInt(distance / Course.Length) - 1;
@@ -263,7 +275,7 @@ namespace Trilha
                     RoadLane(section, lane, d, d + 2);
             }
 
-            bool dense = TrailWeather.Woodland(localStart + 32, course.FirstRegion);
+            bool dense = TrailWeather.Woodland(course.Story != null ? 0 : localStart + 32, course.FirstRegion);
             int treesInCell = dense ? 102 : 58;
             for (int i = 0; i < treesInCell; i++)
             {
@@ -401,7 +413,7 @@ namespace Trilha
                 for (int slot = localStart / course.Spacing; slot * course.Spacing < localStart + Course.Length; slot++)
                 {
                     var feature = course.At(slot);
-                    if (feature.Index == slot && feature.Gate >= localStart && feature.Gate < localStart + Course.Length)
+                    if (feature.Kind != Challenge.OpenTrail && feature.Index == slot && feature.Gate >= localStart && feature.Gate < localStart + Course.Length)
                         Obstacle(feature);
                 }
             leaves.Apply(canopies[(index%Count+Count)%Count]);
