@@ -4,7 +4,7 @@ Jogo pessoal para tornar o exercício na bicicleta ergométrica mais envolvente.
 
 ## Baixar e instalar no Mac
 
-**[Baixar Bike Indoor 0.3.1 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
+**[Baixar Bike Indoor 0.3.2 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
 
 Requer macOS 12 ou posterior em um Mac com chip da série M. Abra o DMG, arraste **BikeIndoor** para **Applications** e abra o jogo pela pasta **Aplicativos**. A versão usa assinatura local e o macOS pode solicitar confirmação ao abrir.
 
@@ -110,7 +110,7 @@ Nos modos de cadência, o cenário combina peças de rua, edifícios, postes e v
 - **Interação:** sensor magnético reaproveitado, ESP32 por USB e controle como o de Xbox. Entrada simulada permite desenvolver antes da chegada do hardware.
 - **Competição:** perfis locais, histórico, melhores resultados pessoais e ranking no mesmo computador.
 - **Esforço:** meta mínima progressiva com teto, tolerância de 10 segundos e intervalos de descanso. As exigências mudam conforme o trecho.
-- **Visual:** floresta low poly, terra alaranjada, vegetação verde e turquesa, ciclista de roupa laranja e capacete turquesa.
+- **Visual:** floresta low poly, terra alaranjada, vegetação verde e turquesa e ciclistas com uniformes personalizáveis.
 - **Assets:** reaproveitar a comunidade; usar bibliotecas de animação e o plugin Meshy 3D no Codex para os modelos artísticos que faltarem.
 
 O nome do jogo ainda não foi escolhido. A base técnica é Unity 6.7 LTS (`6000.7.0f1`), URP e C#. O projeto fica em `Game/`; as versões dos pacotes ficam registradas no manifesto e no lockfile do Unity.
