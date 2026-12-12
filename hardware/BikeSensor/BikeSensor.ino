@@ -1,37 +1,82 @@
-// ESP32 WROOM DevKit: dry contact between GPIO27 and GND.
+// Firmware para o jogo: contato passivo entre D27/GPIO27 e GND.
+// No jogo, configurar 1 pulso por ciclo para a instalacao ja calibrada.
+// Monitor Serial e jogo usam a mesma porta: fechar o monitor antes de jogar.
 #include <Arduino.h>
-constexpr int contact = 27;
-constexpr uint32_t debounceUs = 25000;
-portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
-volatile uint32_t count = 0, lastUs = 0, periodUs = 0;
-void IRAM_ATTR pulse() {
-  uint32_t now = micros();
-  portENTER_CRITICAL_ISR(&lock);
-  uint32_t delta = now - lastUs;
-  if (delta >= debounceUs) {
-    periodUs = count ? delta : 0;
-    lastUs = now;
-    ++count;
+
+constexpr uint8_t SENSOR_PIN = 27;
+constexpr uint32_t PULSE_GUARD_US = 25000;
+constexpr uint32_t REPORT_INTERVAL_MS = 100;
+constexpr uint32_t MIN_STOP_TIMEOUT_US = 1500000;
+constexpr uint32_t MAX_STOP_TIMEOUT_US = 8000000;
+
+portMUX_TYPE pulseLock = portMUX_INITIALIZER_UNLOCKED;
+volatile uint32_t pulseCount = 0;
+volatile uint32_t lastPulseUs = 0;
+volatile uint32_t pulsePeriodUs = 0;
+volatile bool hasPulse = false;
+volatile bool awaitingResume = false;
+uint32_t lastReportMs = 0;
+
+// Duas voltas sem novo contato indicam parada; limites mantem a resposta util
+// nos ritmos testados. Sem intervalo anterior, aguardar uma segunda volta.
+uint32_t IRAM_ATTR stopTimeoutUs(uint32_t period) {
+  if (period == 0 || period >= MAX_STOP_TIMEOUT_US / 2) {
+    return MAX_STOP_TIMEOUT_US;
   }
-  portEXIT_CRITICAL_ISR(&lock);
+  const uint32_t doubled = period * 2;
+  return doubled < MIN_STOP_TIMEOUT_US ? MIN_STOP_TIMEOUT_US : doubled;
 }
+
+void IRAM_ATTR onPassage() {
+  const uint32_t now = micros();
+  portENTER_CRITICAL_ISR(&pulseLock);
+  const uint32_t elapsed = now - lastPulseUs;
+
+  if (!hasPulse || awaitingResume || elapsed >= PULSE_GUARD_US) {
+    // A primeira passagem apos uma parada e uma referencia, nao uma volta
+    // de dezenas de segundos. A seguinte volta volta a fornecer o ritmo.
+    pulsePeriodUs = hasPulse && !awaitingResume && elapsed < stopTimeoutUs(pulsePeriodUs)
+      ? elapsed : 0;
+    lastPulseUs = now;
+    hasPulse = true;
+    awaitingResume = false;
+    ++pulseCount;
+  }
+  portEXIT_CRITICAL_ISR(&pulseLock);
+}
+
 void setup() {
+  pinMode(SENSOR_PIN, INPUT_PULLUP);
   Serial.begin(115200);
-  pinMode(contact, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(contact), pulse, FALLING);
+  attachInterrupt(digitalPinToInterrupt(SENSOR_PIN), onPassage, FALLING);
 }
+
 void loop() {
-  static uint32_t sent = 0;
-  uint32_t now = millis();
-  if (now - sent < 100 || Serial.availableForWrite() < 58) return;
-  sent = now;
-  portENTER_CRITICAL(&lock);
-  uint32_t n = count, p = periodUs, age = micros() - lastUs;
-  portEXIT_CRITICAL(&lock);
-  uint32_t timeout = constrain(p * 2ULL, 1500000ULL, 8000000ULL);
-  static uint32_t previousCount = 0;
-  static bool moving = false;
-  if (n != previousCount) { moving = p >= debounceUs && p <= 8000000; previousCount = n; }
-  if (age >= timeout) moving = false;
-  Serial.printf("BIKE1,%lu,%lu,%lu,%u\n", (unsigned long)now, (unsigned long)n, (unsigned long)p, moving ? 1 : 0);
+  const uint32_t now = millis();
+  // O maior pacote BIKE1 cabe em 48 bytes; nao bloquear a leitura do sensor.
+  if (now - lastReportMs < REPORT_INTERVAL_MS || Serial.availableForWrite() < 48) {
+    return;
+  }
+  lastReportMs = now;
+
+  portENTER_CRITICAL(&pulseLock);
+  const uint32_t count = pulseCount;
+  const uint32_t period = pulsePeriodUs;
+  const uint32_t age = micros() - lastPulseUs;
+  if (hasPulse && age >= stopTimeoutUs(period)) {
+    awaitingResume = true;
+  }
+  const bool waiting = awaitingResume;
+  portEXIT_CRITICAL(&pulseLock);
+
+  const bool moving = !waiting && period >= PULSE_GUARD_US &&
+    period < MAX_STOP_TIMEOUT_US && age < stopTimeoutUs(period);
+
+  // Contrato ja lido pelo jogo: tempo em ms, intervalo em MICROSEGUNDOS.
+  // A suavizacao e a conversao para RPM ficam no leitor do Unity.
+  Serial.printf("BIKE1,%lu,%lu,%lu,%u\n",
+    static_cast<unsigned long>(now),
+    static_cast<unsigned long>(count),
+    static_cast<unsigned long>(moving ? period : 0),
+    moving ? 1u : 0u);
 }

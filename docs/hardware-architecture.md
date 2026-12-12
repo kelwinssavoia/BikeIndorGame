@@ -24,30 +24,34 @@ O WROOM DevKit normalmente usa uma ponte USB para serial; não pressupor USB nat
 - Enviar estado e eventos por serial sem bloquear a contagem.
 - Informar parada de rotação e manter sinal de comunicação, permitindo distinguir parada de desconexão.
 
-Pulsos por volta, relação entre roda e pedal, filtro e intervalo de envio serão definidos após o teste físico. Um único ímã não revela sentido de rotação nem mede resistência ou potência.
+A instalação atual foi conferida pelo usuário em uma passagem por volta completa do pedal. O firmware do jogo usa filtro de 25 ms entre bordas e envio a cada 100 ms. Alterar a posição do sensor ou do ímã exige conferir a calibração novamente. Um único ímã não revela sentido de rotação nem mede resistência ou potência.
 
 ## Comunicação proposta
 
-Inicialmente, protocolo simples de mensagens por linha, com versão, contador de pulsos, intervalo medido, tempo do dispositivo e estado de movimento. O parser deve tolerar mensagens parciais, corrompidas ou fora da versão esperada. Formato, baud rate e unidades serão fixados junto ao firmware.
+O protocolo BIKE1 usa mensagens por linha com tempo do dispositivo, contador de pulsos, intervalo medido e estado de movimento. O parser tolera mensagens parciais e descarta linhas inválidas ou de outra versão. Formato e unidades estão descritos na implementação abaixo.
 
 Usar a medição do dispositivo evita confundir atraso no recebimento USB com mudança de ritmo. Reinício do ESP32, retorno do contador e reconexão precisam reinicializar a leitura sem criar picos falsos de velocidade.
 
-A biblioteca serial para o build Unity ainda será selecionada e testada no sistema alvo. Se necessário, um leitor local pode encaminhar os dados ao jogo; ele também deve funcionar offline. A escolha não deve impedir usar uma entrada simulada ou outro transporte futuramente.
+A integração atual usa um leitor nativo macOS, exercitado com porta serial virtual. O teste com a placa física no jogo ainda está pendente. A entrada simulada continua disponível para desenvolver e verificar as regras sem hardware.
 
 ## Implementação do MVP no macOS
 
-O sketch `hardware/BikeSensor/BikeSensor.ino` usa o GPIO27 com pull-up e interrupção na borda de descida. O filtro inicial é de 25 ms. O ESP32 envia uma linha a cada 100 ms em 115200 baud, 8N1. O intervalo usa o relógio do dispositivo. Antes de instalar, confirme o GPIO27 no pinout da placa recebida.
+O sketch `hardware/BikeSensor/BikeSensor.ino` usa o GPIO27 com pull-up e interrupção na borda de descida. Na placa recebida, o pino está marcado D27. O filtro entre bordas é de 25 ms. O ESP32 envia uma linha a cada 100 ms em 115200 baud, 8N1. O intervalo usa o relógio do dispositivo. A instalação foi calibrada pelo usuário em uma passagem por volta completa do pedal.
 
 ```text
 BIKE1,tempo_ms,contador,intervalo_us,movendo
 BIKE1,12300,15,1000000,1
 ```
 
-`movendo` vale 0 ou 1. Com o contato parado, as mensagens continuam. O leitor descarta linhas malformadas e duplicadas, exige um pulso novo ao conectar e limpa a leitura no reinício do dispositivo. Após 1,2 s sem uma mensagem válida de uma conexão estabelecida, o jogo pausa a tentativa. A reconexão permite preparar a retomada.
+`movendo` vale 0 ou 1. Com o contato parado, as mensagens continuam. O firmware indica parada após duas vezes o último período, limitado entre 1,5 e 8 segundos, e envia intervalo zero quando parado. Na retomada, a primeira passagem estabelece uma nova referência; a segunda permite medir o ritmo sem incluir o tempo de espera. A suavização da cadência fica no Unity.
 
-Em **Configurar trilha**, escolha **Sensor USB**, informe quantos pulsos correspondem a um ciclo da peça medida e ajuste o ritmo confortável a partir do indicador. O leitor procura portas USB, WCH e SLAB em `/dev/cu.*`. Para selecionar uma porta específica entre vários dispositivos, feche o aplicativo e use `open Builds/BikeIndoor.app --args -bike-port /dev/cu.NOME_DA_PORTA`.
+O leitor descarta linhas malformadas e duplicadas, exige um pulso novo ao conectar e limpa a leitura no reinício do dispositivo. Após 1,2 s sem uma mensagem válida de uma conexão estabelecida, o jogo pausa a tentativa. A reconexão permite preparar a retomada. Fechar o Monitor Serial do Arduino antes de abrir o jogo para liberar a porta.
 
-O sketch compilou com Arduino-ESP32 2.0.17 para `esp32:esp32:esp32`. O fonte do transporte é `hardware/bike_serial.c`. Para reconstruir a biblioteca universal no Mac:
+Em **Configurar trilha**, escolha **Sensor USB**, configure **Pulsos por ciclo: 1** para a instalação já testada e ajuste o ritmo confortável a partir do indicador. O leitor procura portas USB, WCH e SLAB em `/dev/cu.*`. Para selecionar uma porta específica entre vários dispositivos, feche o aplicativo e use `open Builds/BikeIndoor.app --args -bike-port /dev/cu.NOME_DA_PORTA`.
+
+A versão anterior do sketch compilou com Arduino-ESP32 2.0.17 para `esp32:esp32:esp32`. A atualização de parada/retomada foi compilada e executada com um adaptador Arduino no computador, e 36 mensagens produzidas pelo sketch passaram pelo parser real do Unity. A compilação desta atualização para o ESP32 e o teste físico dentro do jogo ainda dependem de carregar a placa. O [guia do firmware](../hardware/BikeSensor/README.md) contém os passos e comandos de verificação.
+
+O fonte do transporte é `hardware/bike_serial.c`. Para reconstruir a biblioteca universal no Mac:
 
 ```sh
 clang -arch arm64 -arch x86_64 -dynamiclib -O2 hardware/bike_serial.c \
@@ -67,7 +71,7 @@ clang -arch arm64 -arch x86_64 -dynamiclib -O2 hardware/bike_serial.c \
 | Animação e câmera | Representar o estado do jogo e manter os obstáculos legíveis |
 | Perfis e resultados | Preservar configurações, histórico e categorias de ranking local |
 
-Essas fronteiras são propostas de implementação, não módulos já existentes. A lógica de percurso e pontuação não deve depender diretamente da porta serial, dos botões específicos do controle ou de um fornecedor de modelos.
+A lógica de percurso e pontuação deve continuar separada da porta serial, dos botões específicos do controle e de fornecedores de modelos.
 
 ## Estados da sessão
 
@@ -83,4 +87,4 @@ O ranking é uma classificação de registros locais; não exige servidor ou aut
 
 ## Verificação antes de fechar o hardware
 
-Confirmar pinos soldados na placa, cabo de dados, isolamento das emendas, contato original desconectado do mostrador antigo, passagem do ímã e frequência real de pulsos. O local físico de instalação ainda está pendente e não muda a escolha da engine. A calibração final depende desse local.
+A leitura na bike foi confirmada no teste de bancada, incluindo amostras próximas de 37 e 134 RPM. Antes de testar no jogo, revisar o isolamento das emendas, manter o contato original desconectado do mostrador antigo e carregar o firmware BIKE1. Conferir no jogo a calibração de um pulso por volta, a resposta em movimento, a parada e a retomada.
