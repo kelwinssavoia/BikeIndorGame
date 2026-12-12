@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Montagem do sensor de bike · ESP32</title>
+  <style>
+    :root{--paper:#f3f1e8;--white:#fffef9;--ink:#203b35;--muted:#5c6c65;--line:#d4d9ce;--signal:#bd4b13;--ground:#087780;--wash:#e6ece1;--gold:#d6a24c;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Avenir Next","Trebuchet MS",sans-serif;line-height:1.55}button,a,input{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}a{color:var(--ground);text-underline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline-offset:4px}.shell{max-width:1280px;margin:auto;padding:40px 36px 56px}.eyebrow{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;align-items:center}.eyebrow:before{content:"";display:block;width:26px;height:2px;background:var(--signal)}header{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin:24px 0}h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(34px,4.5vw,58px);letter-spacing:-.04em;line-height:1.08;margin:0 0 15px}header p{margin:0;max-width:650px;color:var(--muted);font-size:16px}.sheet-code{font:12px var(--mono);text-align:right;white-space:nowrap;border-left:1px solid var(--line);padding-left:24px;color:var(--muted)}.sheet-code strong{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}.notice{display:flex;align-items:baseline;gap:14px;border:1px solid #d9b578;border-left:4px solid var(--gold);padding:13px 18px;background:#fff7e8;font-size:14px;margin:26px 0 22px}.notice strong{white-space:nowrap}.notice p{margin:0}.diagram-panel{border:1px solid var(--line);background:var(--white);border-radius:12px;overflow:hidden}.panel-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 20px;border-bottom:1px solid var(--line)}.panel-toolbar h2{font-size:15px;margin:0;font-weight:650}.panel-toolbar small{display:block;font-weight:400;color:var(--muted);font-size:12px}.toolbar-controls{display:flex;gap:15px;align-items:center;font-size:12px;color:var(--muted)}.toolbar-controls label{display:flex;align-items:center;gap:7px;cursor:pointer}input{accent-color:var(--ground)}.quiet-button{border:1px solid var(--line);background:var(--white);border-radius:5px;padding:6px 11px;color:var(--ink);font-size:12px;white-space:nowrap}.schematic-scroll{overflow:auto;background-image:radial-gradient(#cdd5c7 0.7px,transparent 0.7px);background-size:17px 17px}.schematic{width:100%;min-width:900px;display:block;height:auto}.schematic text{font-family:"Avenir Next","Trebuchet MS",sans-serif;fill:var(--ink)}.schematic .mono{font-family:var(--mono)}.schematic .label{font-size:12px;letter-spacing:.09em;font-weight:700}.schematic .small{font-size:12px;fill:var(--muted)}.schematic .part-title{font-size:19px;font-weight:650}.schematic .hole{fill:#d4d5cb;stroke:#b1b7ac;stroke-width:.7;cursor:pointer}.schematic .hole:hover{fill:#89998b}.schematic .hole.active-signal{fill:var(--signal);stroke:#fff;stroke-width:1.4}.schematic .hole.active-ground{fill:var(--ground);stroke:#fff;stroke-width:1.4}.schematic .hole.probed{fill:var(--gold);stroke:var(--ink);stroke-width:1.3}.net-wire{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:6;transition:opacity .2s,stroke-width .2s}.signal-wire{stroke:var(--signal)}.ground-wire{stroke:var(--ground)}.net-wire.dimmed{opacity:.13}.net-wire.emphasis{stroke-width:9}.wire-outline{fill:none;stroke:var(--white);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}.bus{opacity:.24;stroke-width:11;stroke-linecap:round}.bus.signal{stroke:var(--signal)}.bus.ground{stroke:var(--ground)}.internal-hidden .bus{opacity:0}.socket-ring{fill:var(--white);stroke-width:2.5}.badge{fill:var(--ink)}.schematic .badge-label{fill:white;font-size:12px;font-family:var(--mono);font-weight:bold;text-anchor:middle}.schematic .light-text{fill:#e8f1e7}.schematic .pin-label{fill:#fffef9;font-family:var(--mono);font-size:14px;font-weight:700}.legend{display:flex;gap:22px;padding:12px 20px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:7px}.swatch{width:22px;height:4px;border-radius:3px;background:var(--signal)}.swatch.blue{background:var(--ground)}.swatch.gold{background:var(--gold)}.probe{padding:12px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);min-height:47px}.probe strong{color:var(--ink)}.assembly{margin:30px 0;display:grid;grid-template-columns:1.7fr 1fr;gap:30px}.section-heading{display:flex;align-items:baseline;gap:12px;margin:0 0 13px}.section-heading .index{font:12px var(--mono);color:var(--muted)}h2{font-size:19px;letter-spacing:-.02em;margin:0}.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}.step{display:flex;gap:12px;text-align:left;align-items:flex-start;background:var(--white);border:1px solid var(--line);border-radius:8px;padding:16px;min-height:105px;color:var(--ink);transition:background .16s,border-color .16s}.step:hover{background:#eaf0e6}.step[aria-pressed="true"]{background:#e6eee3;border-color:var(--ink)}.step-number{font:12px var(--mono);display:grid;place-items:center;width:24px;height:24px;flex-shrink:0;border-radius:50%;border:1px solid var(--line)}.step strong{font-family:var(--mono);font-size:14px;display:block;margin-bottom:6px}.step small{font-size:12px;color:var(--muted);display:block}.steps-hint{font-size:12px;color:var(--muted);margin:10px 0 0}.connection-detail{font-size:14px;padding:14px 0 0;min-height:63px}.box{border:1px solid var(--line);border-radius:8px;background:var(--white);padding:22px}.box h3{margin:0 0 10px;font-size:16px}.box p{margin:8px 0;font-size:14px;color:var(--muted)}.box strong{color:var(--ink)}.explain{border-top:1px solid var(--line);padding-top:15px;margin-top:15px;font-family:var(--mono);font-size:12px;line-height:1.8}.simulation{display:grid;grid-template-columns:1fr 1fr;gap:30px;border-top:1px solid var(--line);padding-top:28px}.sim-copy p{max-width:510px;font-size:14px;color:var(--muted);margin:12px 0 18px}.sim-label{font:11px var(--mono);text-transform:uppercase;color:var(--muted);letter-spacing:.08em;margin-bottom:9px}.primary-button{background:var(--ink);color:var(--white);border:1px solid var(--ink);padding:12px 18px;border-radius:6px;font-weight:600;font-size:14px}.primary-button:hover{background:#36584b}.sim-buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.live-state{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;font-size:13px}.live-state strong{font-family:var(--mono)}.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#809083;margin-right:6px}.near .status-dot{background:var(--signal)}.console{border-radius:9px;padding:21px 23px;background:#20362f;color:#e8f0e5;min-height:210px;display:flex;flex-direction:column;justify-content:space-between}.console-head{display:flex;justify-content:space-between;gap:12px;font:10px var(--mono);letter-spacing:.08em;color:#b6c9b9}.console-output{font:14px/1.9 var(--mono);margin:14px 0;white-space:pre-wrap;color:#e7edd2}.console small{font:11px var(--mono);color:#b6c9b9}.next{margin-top:32px;display:flex;gap:20px;justify-content:space-between;align-items:center;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.next p{font-size:13px;color:var(--muted);margin:4px 0 0}.download{font:12px var(--mono);white-space:nowrap}footer{display:flex;gap:25px;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:18px}footer p{margin:0;max-width:730px}.closed-only{opacity:0}.near .closed-only{opacity:1}.near #magnetGraphic{transform:translateY(69px)}#magnetGraphic{transition:transform .3s}.internal-visible-note{font-style:italic}.zoomed .schematic{width:150%;min-width:1240px}
+    @media(max-width:800px){.shell{padding:24px 17px 38px}header{display:block}.sheet-code{display:none}.notice{display:block}.notice p{margin-top:4px}.panel-toolbar{align-items:flex-start;padding:13px;flex-wrap:wrap}.toolbar-controls{width:100%;justify-content:space-between;gap:8px}.assembly,.simulation{grid-template-columns:1fr;gap:24px}.step{padding:13px;min-height:112px}.legend{padding:12px 13px;gap:12px}.probe{padding:12px 13px}.next{align-items:flex-start;flex-direction:column}footer{flex-direction:column;gap:8px}.console{min-height:200px}.scroll-hint{display:block!important}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+    @media print{body{background:white}.shell{max-width:none;padding:0}.schematic{min-width:0;width:100%!important}.schematic-scroll{overflow:visible}.quiet-button,.toolbar-controls,.sim-buttons,.steps-hint,.download{display:none}.diagram-panel{break-inside:avoid}.assembly{grid-template-columns:1.7fr 1fr}.step{break-inside:avoid}.simulation{break-inside:avoid}header{margin-top:10px}h1{font-size:35px}.notice{margin:12px 0}a{color:inherit}.console{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+<main class="shell">
+  <div class="eyebrow">Bike indoor / guia de montagem 01</div>
+  <header>
+    <div><h1>Seu sensor conectado ao ESP32.</h1><p>O sensor fecha um contato quando o ímã se aproxima. A protoboard une os fios; o ESP32 lê a passagem e envia a informação pelo USB.</p></div>
+    <div class="sheet-code"><strong>GPIO27 + GND</strong>Contato magnético passivo<br>Sem resistor externo</div>
+  </header>
+  <aside class="notice"><strong>Monte sem o USB conectado.</strong><p>Sensor desligado do mostrador antigo. Para este circuito, use somente <b>27/IO27</b> e <b>GND</b>. Nenhum fio do sensor vai em 5V, VIN ou 3V3.</p></aside>
+  <section class="diagram-panel" aria-labelledby="diagram-title">
+    <div class="panel-toolbar"><h2 id="diagram-title">Vista de montagem<small>ESP32 fora da protoboard · quatro pontas conectadas</small></h2><div class="toolbar-controls"><label><input id="internalToggle" type="checkbox" checked>Ver conexões internas</label><button id="zoomButton" class="quiet-button" aria-pressed="false" type="button">Ampliar esquema</button><button id="allButton" class="quiet-button" type="button">Ver todos os fios</button></div></div>
+    <p class="scroll-hint" style="display:none;margin:10px 13px 0;font-size:12px;color:var(--muted)">Deslize o esquema para os lados para ver todos os componentes.</p>
+    <div class="schematic-scroll" id="diagramViewport">
+      <svg class="schematic" id="schematic" viewBox="0 0 1240 735" role="img" aria-labelledby="svgTitle svgDesc">
+        <title id="svgTitle">Sensor magnético entre GPIO27 e GND, usando as linhas 10 e 12 da protoboard</title>
+        <desc id="svgDesc">GPIO27 liga em A10. Um fio do sensor liga em B10. GND liga em A12. O outro fio do sensor liga em B12. A10 e B10 se conectam por dentro; A12 e B12 também. A posição dos pinos no desenho do ESP32 é ilustrativa, e deve ser conferida pela inscrição na placa real.</desc>
+        <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#203b35" flood-opacity=".09"/></filter><pattern id="chipgrid" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M9 0H0V9" fill="none" stroke="#c1c9c1" stroke-width=".45"/></pattern></defs>
+        <text x="61" y="54" class="label">01 / ESP32</text><text x="454" y="54" class="label">02 / PROTOBOARD</text><text x="981" y="54" class="label">03 / SENSOR + ÍMÃ</text>
+        <text x="61" y="77" class="small">Jumpers fêmea na placa, macho nos furos.</text><text x="454" y="77" class="small">Exemplo usando as linhas 10 e 12.</text><text x="981" y="77" class="small">Seus dois fios, sem polaridade.</text>
+        <!-- Board simplified deliberately: terminal position is not a pinout. -->
+        <g id="esp32">
+          <rect x="102" y="166" width="248" height="390" rx="15" fill="#233c35" stroke="#142a24" stroke-width="2" filter="url(#shadow)"/>
+          <rect x="125" y="184" width="138" height="74" rx="4" fill="#162e27" stroke="#587261"/>
+          <path d="M137 237V197h18v31h18v-31h18v31h18v-31h18v40" stroke="#d5bc75" fill="none" stroke-width="3"/>
+          <rect x="125" y="263" width="138" height="133" rx="5" fill="#b8c3b7" stroke="#e4e9dc"/>
+          <rect x="130" y="268" width="128" height="123" fill="url(#chipgrid)"/>
+          <text x="194" y="314" text-anchor="middle" style="font-size:17px;font-weight:700">ESP32</text><text x="194" y="336" text-anchor="middle" style="font-size:11px">WROOM</text>
+          <rect x="144" y="420" width="46" height="46" rx="4" fill="#11221e" stroke="#67816e"/>
+          <rect x="277" y="285" width="73" height="20" rx="4" fill="var(--signal)"/><text x="287" y="299" class="pin-label">27</text><rect x="343" y="289" width="18" height="12" rx="2" fill="#d2b975"/>
+          <rect x="277" y="315" width="73" height="20" rx="4" fill="var(--ground)"/><text x="286" y="329" class="pin-label">GND</text><rect x="343" y="319" width="18" height="12" rx="2" fill="#d2b975"/>
+          <circle cx="307" cy="431" r="5" fill="#7aa380"/><text x="125" y="493" class="light-text" style="font-size:11px">SOMENTE OS PINOS USADOS</text>
+          <text x="125" y="512" class="light-text" style="font-size:11px">ESTÃO DESTACADOS.</text>
+          <rect x="190" y="537" width="70" height="35" rx="7" fill="#c7cfc7" stroke="#8f9d92"/><rect x="201" y="548" width="48" height="10" rx="5" fill="#21352d"/>
+          <path d="M225 576v43" stroke="#b7c2b3" stroke-width="11" stroke-linecap="round" stroke-dasharray="4 8"/>
+          <text x="225" y="646" text-anchor="middle" class="small">USB de dados para o computador</text><text x="225" y="665" text-anchor="middle" class="small">Conecte depois de revisar os fios.</text>
+        </g>
+        <!-- Standard central terminal strips of a 400-point board. -->
+        <g id="breadboard" filter="url(#shadow)">
+          <rect x="454" y="100" width="394" height="568" rx="13" fill="#eeeee4" stroke="#c8cec0" stroke-width="1.5"/>
+          <rect x="461" y="109" width="174" height="548" rx="7" fill="#fbfbf3" stroke="#e0e3d7"/>
+          <rect x="668" y="109" width="173" height="548" rx="7" fill="#fbfbf3" stroke="#e0e3d7"/>
+          <rect x="641" y="111" width="21" height="544" rx="5" fill="#dce0d3"/>
+          <text x="652" y="697" class="small" text-anchor="middle">Canal central: separa A–E de F–J.</text>
+        </g>
+        <g id="internalBuses"><path class="bus signal" d="M505 295H613"/><path class="bus ground" d="M505 325H613"/></g>
+        <g id="columnLabels"></g><g id="holes"></g><g id="rowLabels"></g>
+        <!-- Insulated wires terminate only at the ringed holes. -->
+        <g id="wires" pointer-events="none">
+          <path class="wire-outline" d="M361 295H505"/><path data-connection="1" class="net-wire signal-wire" d="M361 295H505"/>
+          <path class="wire-outline" d="M999 335H910Q887 335 887 312V266Q887 250 871 250H550Q532 250 532 268V295"/><path data-connection="2" class="net-wire signal-wire" d="M999 335H910Q887 335 887 312V266Q887 250 871 250H550Q532 250 532 268V295"/>
+          <path class="wire-outline" d="M361 325H505"/><path data-connection="3" class="net-wire ground-wire" d="M361 325H505"/>
+          <path class="wire-outline" d="M999 355H910Q887 355 887 378V409Q887 425 871 425H550Q532 425 532 407V325"/><path data-connection="4" class="net-wire ground-wire" d="M999 355H910Q887 355 887 378V409Q887 425 871 425H550Q532 425 532 407V325"/>
+          <circle cx="505" cy="295" r="7" class="socket-ring" stroke="var(--signal)"/><circle cx="532" cy="295" r="7" class="socket-ring" stroke="var(--signal)"/>
+          <circle cx="505" cy="325" r="7" class="socket-ring" stroke="var(--ground)"/><circle cx="532" cy="325" r="7" class="socket-ring" stroke="var(--ground)"/>
+        </g>
+        <g aria-hidden="true"><circle class="badge" cx="397" cy="274" r="11"/><text x="397" y="278" class="badge-label">1</text><circle class="badge" cx="914" cy="250" r="11"/><text x="914" y="254" class="badge-label">2</text><circle class="badge" cx="397" cy="349" r="11"/><text x="397" y="353" class="badge-label">3</text><circle class="badge" cx="914" cy="425" r="11"/><text x="914" y="429" class="badge-label">4</text></g>
+        <g id="sensor">
+          <rect x="998" y="290" width="166" height="102" rx="16" fill="#263e35" stroke="#102d22" stroke-width="2" filter="url(#shadow)"/>
+          <path d="M1011 393h140v13h-140z" fill="#1b3027"/><text x="1081" y="315" text-anchor="middle" class="light-text" style="font:11px var(--mono);letter-spacing:.1em">SENSOR</text>
+          <rect x="1015" y="328" width="132" height="43" rx="9" fill="#102820" stroke="#69816a"/>
+          <path d="M1027 350H1045M1083 350H1135" fill="none" stroke="#c5d5b6" stroke-width="3"/>
+          <path id="switchBlade" d="M1045 350L1083 335" stroke="#e8d494" stroke-width="3" fill="none"/>
+          <circle cx="1045" cy="350" r="3" fill="#e8d494"/><circle cx="1083" cy="350" r="3" fill="#e8d494"/>
+          <text x="1081" y="440" text-anchor="middle" class="small" id="sensorCaption">Contato aberto</text>
+        </g>
+        <g id="magnetGraphic"><rect x="1046" y="164" width="71" height="42" rx="9" fill="#bd4b13" stroke="#7e370f"/><path d="M1081 164h27q9 0 9 9v24q0 9-9 9h-27z" fill="#b7c4c0"/><text x="1064" y="190" text-anchor="middle" style="fill:white;font:14px var(--mono)">N</text><text x="1099" y="190" text-anchor="middle" style="font:14px var(--mono)">S</text><text x="1081" y="150" text-anchor="middle" class="small">Ímã</text></g>
+        <text x="981" y="507" class="small">A parte interna é ilustrativa:</text><text x="981" y="526" class="small">seu sensor pode ter outro formato.</text>
+        <rect x="61" y="109" width="304" height="37" rx="5" fill="#e8eee3"/><text x="73" y="132" class="small">Pinos ilustrativos: confira os nomes na placa.</text>
+      </svg>
+    </div>
+    <div class="legend"><span><i class="swatch"></i>Sinal: GPIO27 ↔ sensor</span><span><i class="swatch blue"></i>Retorno: GND ↔ sensor</span><span><i class="swatch gold"></i>Furos conectados ao ponto selecionado</span><span>As cores identificam os fios no desenho; não indicam polaridade do sensor.</span></div>
+    <div id="probeText" class="probe" aria-live="polite">Clique em um furo para descobrir <strong>quais outros furos estão conectados a ele</strong>. Somente as pontas circuladas recebem os fios.</div>
+  </section>
+  <section class="assembly" aria-labelledby="assemblyTitle">
+    <div>
+      <div class="section-heading"><span class="index">01—04</span><h2 id="assemblyTitle">Faça estas quatro conexões.</h2></div>
+      <div class="steps">
+        <button class="step" data-step="1" aria-pressed="false" type="button"><span class="step-number">1</span><span><strong>GPIO27 → A10</strong><small>Ponta fêmea no pino 27/IO27.<br>Ponta macho no furo A10.</small></span></button>
+        <button class="step" data-step="2" aria-pressed="false" type="button"><span class="step-number">2</span><span><strong>Fio 1 do sensor → B10</strong><small>A10 e B10 se unem por dentro.<br>Esta é a entrada do sinal.</small></span></button>
+        <button class="step" data-step="3" aria-pressed="false" type="button"><span class="step-number">3</span><span><strong>GND → A12</strong><small>Ponta fêmea em qualquer GND.<br>Ponta macho no furo A12.</small></span></button>
+        <button class="step" data-step="4" aria-pressed="false" type="button"><span class="step-number">4</span><span><strong>Fio 2 do sensor → B12</strong><small>A12 e B12 se unem por dentro.<br>Esta é a ligação ao GND.</small></span></button>
+      </div>
+      <p class="steps-hint">Clique em uma etapa para destacar o fio correspondente. As linhas 10 e 12 são uma escolha para esta montagem.</p>
+      <div id="stepDetail" class="connection-detail" aria-live="polite">Na placa, procure a inscrição <b>27</b> ou <b>IO27</b>. Isso é o nome do GPIO, não a posição do 27º pino.</div>
+    </div>
+    <aside class="box"><h3>Como a protoboard funciona?</h3><p>Os cinco furos <strong>A, B, C, D e E do mesmo número</strong> têm uma ligação metálica interna.</p><p>O canal central separa esse grupo dos furos F–J. Uma linha não se conecta à seguinte.</p><div class="explain">A10 = B10 = C10 = D10 = E10<br>A12 = B12 = C12 = D12 = E12<br><strong>A10 ≠ A12 · A10 ≠ F10</strong></div><p>Não precisamos dos trilhos laterais +/−. Se o sensor terminar em um jumper fêmea, use um macho-macho para chegar aos furos.</p></aside>
+  </section>
+  <section class="simulation" aria-labelledby="simulationTitle">
+    <div class="sim-copy"><div class="sim-label">Simulação didática · sem conexão com o hardware</div><div class="section-heading"><span class="index">05</span><h2 id="simulationTitle">Veja o que o ímã faz.</h2></div><p>Sem ímã, o pull-up interno mantém a entrada em HIGH. Ao aproximar o ímã, o contato une GPIO27 ao GND: a leitura passa a LOW e o programa conta uma passagem. Manter o ímã perto não soma novas passagens.</p><div class="sim-buttons"><button id="magnetButton" class="primary-button" aria-pressed="false" type="button">Aproximar ímã</button><button id="resetButton" class="quiet-button" type="button">Zerar simulação</button></div><div class="live-state" aria-live="polite"><span><i class="status-dot"></i><strong id="contactState">ABERTO</strong></span><span>GPIO27: <strong id="gpioState">HIGH · 1</strong></span><span>Passagens: <strong id="passages">0</strong></span></div></div>
+    <div class="console" aria-label="Exemplo de saída simulada no monitor serial"><div class="console-head"><span>MONITOR SERIAL · EXEMPLO</span><span>115200 BAUD</span></div><pre id="serialOutput" class="console-output" aria-live="polite">CONTATO=ABERTO PASSAGENS=0</pre><small>Este exemplo não lê nem programa seu ESP32.</small></div>
+  </section>
+  <section class="next"><div><strong>Depois de conferir a montagem</strong><p>Conecte o USB, abra o teste no Arduino IDE, escolha ESP32 Dev Module e acompanhe o Monitor Serial em 115200 baud.</p></div><a class="download" href="../firmware/SensorBikeTest/SensorBikeTest.ino" download>Baixar código de teste .ino ↗</a></section>
+  <footer><p>Este esquema vale para o contato magnético passivo que você testou. A posição e o formato dos pinos no desenho do ESP32 são simplificados: siga a serigrafia da sua placa real. As emendas de solda precisam estar isoladas individualmente.</p><a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/api/gpio.html" target="_blank" rel="noopener noreferrer">Referência: GPIO e pull-up ↗</a></footer>
+</main>
+<script>
+  'use strict';
+  const svgNS='http://www.w3.org/2000/svg';
+  const columns='ABCDEFGHIJ'.split('');
+  const xPositions=[505,532,559,586,613,689,716,743,770,797];
+  const $=selector=>document.querySelector(selector);
+  const all=selector=>[...document.querySelectorAll(selector)];
+  function svgNode(tag,attrs,text){const node=document.createElementNS(svgNS,tag);Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,String(value)));if(text!==undefined)node.textContent=text;return node;}
+  columns.forEach((letter,i)=>$('#columnLabels').append(svgNode('text',{x:xPositions[i],y:140,'text-anchor':'middle',class:'small mono'},letter)));
+  for(let row=1;row<=30;row++){
+    const y=160+(row-1)*15;
+    $('#rowLabels').append(svgNode('text',{x:480,y:y+4,'text-anchor':'middle',class:'small mono'},row));
+    $('#rowLabels').append(svgNode('text',{x:823,y:y+4,'text-anchor':'middle',class:'small mono'},row));
+    columns.forEach((letter,i)=>{
+      const id=letter+row;
+      const classes=['hole'];
+      if(row===10&&i<5)classes.push('active-signal');
+      if(row===12&&i<5)classes.push('active-ground');
+      const hole=svgNode('circle',{cx:xPositions[i],cy:y,r:3.4,class:classes.join(' '),'data-hole':id});
+      hole.append(svgNode('title',{},'Furo '+id));
+      $('#holes').append(hole);
+    });
+  }
+  $('#schematic').addEventListener('click',event=>{
+    const hole=event.target.closest('[data-hole]');if(!hole)return;
+    const id=hole.dataset.hole,letter=id[0],row=id.slice(1),first=columns.indexOf(letter)<5;
+    const connected=columns.slice(first?0:5,first?5:10).map(c=>c+row);
+    all('[data-hole]').forEach(node=>node.classList.toggle('probed',connected.includes(node.dataset.hole)));
+    $('#probeText').replaceChildren();
+    const strong=document.createElement('strong');strong.textContent=id+' se conecta a '+connected.filter(item=>item!==id).join(', ')+'.';
+    $('#probeText').append(strong,document.createTextNode(' Os furos do outro lado do canal e das outras linhas ficam separados.'));
+  });
+  const details={
+    1:'Use um jumper macho-fêmea: fêmea no pino marcado 27/IO27 e macho em A10. Confira o nome impresso na placa.',
+    2:'Coloque um fio do sensor em B10. A ligação interna da linha 10 o conecta ao jumper de A10.',
+    3:'Use outro jumper macho-fêmea: fêmea em um pino GND e macho em A12. Esta linha fica separada da linha 10.',
+    4:'Coloque o outro fio do sensor em B12. A ligação interna da linha 12 o conecta ao GND de A12.'
+  };
+  let selectedStep=null;
+  function selectStep(step){
+    selectedStep=selectedStep===step?null:step;
+    all('[data-step]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.step===selectedStep)));
+    all('.net-wire').forEach(wire=>{wire.classList.toggle('dimmed',selectedStep!==null&&wire.dataset.connection!==selectedStep);wire.classList.toggle('emphasis',wire.dataset.connection===selectedStep);});
+    $('#stepDetail').textContent=selectedStep?details[selectedStep]:'Na placa, procure a inscrição 27 ou IO27. Isso é o nome do GPIO, não a posição do 27º pino.';
+  }
+  all('[data-step]').forEach(button=>button.addEventListener('click',()=>selectStep(button.dataset.step)));
+  $('#allButton').addEventListener('click',()=>{selectedStep=null;selectStep(null);});
+  $('#internalToggle').addEventListener('change',event=>$('#schematic').classList.toggle('internal-hidden',!event.target.checked));
+  $('#zoomButton').addEventListener('click',event=>{const enabled=$('#diagramViewport').classList.toggle('zoomed');event.currentTarget.setAttribute('aria-pressed',String(enabled));event.currentTarget.textContent=enabled?'Reduzir esquema':'Ampliar esquema';});
+  let magnetNear=false,passages=0;
+  let history=['CONTATO=ABERTO PASSAGENS=0'];
+  function renderSimulation(){
+    document.body.classList.toggle('near',magnetNear);
+    $('#magnetButton').setAttribute('aria-pressed',String(magnetNear));
+    $('#magnetButton').textContent=magnetNear?'Afastar ímã':'Aproximar ímã';
+    $('#switchBlade').setAttribute('d',magnetNear?'M1045 350L1083 350':'M1045 350L1083 335');
+    $('#sensorCaption').textContent=magnetNear?'Contato fechado':'Contato aberto';
+    $('#contactState').textContent=magnetNear?'FECHADO':'ABERTO';
+    $('#gpioState').textContent=magnetNear?'LOW · 0':'HIGH · 1';
+    $('#passages').textContent=String(passages);
+    $('#serialOutput').textContent=history.slice(-5).join('\n');
+  }
+  $('#magnetButton').addEventListener('click',()=>{
+    magnetNear=!magnetNear;
+    if(magnetNear){passages++;history.push('PASSAGEM '+passages);}
+    history.push('CONTATO='+(magnetNear?'FECHADO':'ABERTO')+' PASSAGENS='+passages);
+    renderSimulation();
+  });
+  $('#resetButton').addEventListener('click',()=>{magnetNear=false;passages=0;history=['CONTATO=ABERTO PASSAGENS=0'];renderSimulation();});
+  renderSimulation();
+</script>
+</body>
+</html>
