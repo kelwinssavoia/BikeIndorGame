@@ -26,7 +26,11 @@ A mudança de faixa é uma transição perceptível, rápida e controlável. Nã
 
 Na corrida, a bike pode ocupar qualquer posição entre os dois guarda-corpos. O analógico esquerdo controla o ângulo da bicicleta em relação à estrada. Ao soltar o analógico, a direção se estabiliza. A velocidade tende a levar a bike para fora da curva. Contornar por dentro encurta o caminho e sair do asfalto reduz a velocidade.
 
-Os cinco rivais escolhem trajetórias, desviam de outras bicicletas e aceleram nos 64 m finais. Se ficarem para trás, os dois rivais mais rápidos podem aumentar o ritmo para tentar alcançar o jogador. Pedalar no vácuo de outro ciclista aumenta em 8% a velocidade desejada. Para ultrapassar, é preciso sair de trás da roda.
+O jogador pode escolher qualquer um dos cinco níveis na largada. A cadência média dos rivais sobe de 60 RPM no Fácil para 78 no Médio, 94 no Difícil, 106 no Elite e 120 no Expert. As provas duram de uma a cinco voltas, respectivamente. O jogo sugere a próxima dificuldade ao alcançar o pódio no Fácil, os dois primeiros lugares no Médio ou a vitória nos demais níveis.
+
+Cada rival tem seu próprio ritmo, com pequenas variações ao longo da prova e uma arrancada nos 64 m finais. Os rivais antecipam a ultrapassagem quando se aproximam de uma bike lenta ou parada. Nos níveis mais altos eles oscilam menos na pista, procuram a parte interna das curvas e sustentam mais velocidade nelas.
+
+A resistência do ar reduz o ganho de velocidade acima de 110 RPM para todos os participantes da corrida. Tanto o gatilho RT quanto o scroll chegam a 200 RPM na simulação. Pedalar no vácuo de outro ciclista aumenta em 8% a velocidade desejada. Para ultrapassar, é preciso sair de trás da roda.
 
 O minimapa representa a volta inteira. Os avisos de proximidade usam a distância ao redor do circuito, inclusive quando dois ciclistas estão em voltas diferentes. A classificação considera toda a distância acumulada. Depois que o jogador cruza a linha, o placar mostra os tempos de quem terminou e a distância restante dos demais naquele instante.
 

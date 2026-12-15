@@ -81,7 +81,7 @@ namespace Trilha
         bool CoastButton(float x, float y, float w, string label)
         {
             var rect = new Rect(x,y,w,47);
-            int index = buttonIndex++;
+            int index = MenuButton(rect, label);
             bool focus = selected == index;
             Box(x,y,w,47,focus ? Ice : rect.Contains(Event.current.mousePosition) ? new Color32(40,94,110,255) : Tide);
             Txt(x+16,y,w-28,47,label,20,focus ? Marine : Foam,true);
@@ -100,8 +100,12 @@ namespace Trilha
             else if (Event.current.type == EventType.Repaint) CoastHud();
         }
 
-        static string Objective(int level) => level == 0 ? "Termine entre os três primeiros" :
-            level == 1 ? "Termine em 1º ou 2º lugar" : "Vença a corrida";
+        static string Objective(int level) => CoastRace.Goal(level) switch
+        {
+            3 => "Termine entre os três primeiros",
+            2 => "Termine em 1º ou 2º lugar",
+            _ => "Vença a corrida"
+        };
 
         void CoastSelection()
         {
@@ -111,41 +115,40 @@ namespace Trilha
             Mark(x,y+37,1,Ice);
             Txt(x+54,y+31,432,36,"CORRIDA    /    " + P.name.ToUpperInvariant(),17,Spray,true);
             Txt(x-3,y+75,478,90,"COSTA DO FAROL",62,Foam,false,true);
+            Txt(x,y+167,299,28,"RITMO MÉDIO DOS RIVAIS",16,Spray,true);
+            Txt(x+298,y+167,149,28,"←   Nível   →",17,Ice,true,false,Right);
+            if (menuStep != 0 && Event.current.type == EventType.Repaint)
+                SelectCoastLevel(Cycle(coastLevel, menuStep, CoastRace.LevelCount));
+            float width = (447 + 6f) / CoastRace.LevelCount - 6;
             for (int i=0; i<CoastRace.LevelCount; i++)
             {
-                float xx = x + i*152;
-                bool current = i == coastLevel, unlocked = i <= coastUnlocked;
-                var ink = current ? Ice : unlocked ? Foam : Spray;
-                Box(xx,y+178,139,4,current ? ink : Tide);
-                Txt(xx,y+186,145,32,unlocked ? $"{i+1}   {CoastRace.Titles[i]}" : $"{i+1}   Bloqueado",17,ink,true);
-                if (unlocked && GUI.Button(new Rect(xx,y+169,140,52),GUIContent.none,GUIStyle.none))
-                    SelectCoastLevel(i);
+                float xx = x + i*(width+6);
+                var rect = new Rect(xx,y+205,width,66);
+                bool current = i == coastLevel;
+                Box(xx,rect.y,width,66,current ? Ice : rect.Contains(Event.current.mousePosition) ? new Color32(40,94,110,255) : Tide);
+                Txt(xx,y+210,width,28,CoastRace.Title(i),17,current ? Marine : Foam,true,false,Center);
+                Txt(xx,y+237,width,27,$"{CoastRace.Pace(i)} RPM",14,current ? Marine : Spray,true,false,Center);
+                if (GUI.Button(rect,GUIContent.none,GUIStyle.none)) SelectCoastLevel(i);
             }
             int laps = coastLevel+1;
-            Txt(x,y+238,460,43,$"{laps} VOLTA{(laps==1 ? "" : "S")}    /    {Meters(laps*coast.Length)}    /    5 RIVAIS",30,Foam,false,true);
-            Txt(x,y+282,459,32,Objective(coastLevel),22,Sun,true);
-            Txt(x,y+322,450,27,$"Ritmo do grupo    {CoastRace.Pace(coastLevel)} RPM",18,Spray);
-            Txt(x,y+351,450,27,"Seu melhor tempo    " + (coastBest>0 ? RaceTime(coastBest) : "—"),18,Spray);
+            Txt(x,y+289,460,43,$"{laps} VOLTA{(laps==1 ? "" : "S")}    /    {Meters(laps*coast.Length)}    /    5 RIVAIS",30,Foam,false,true);
+            Txt(x,y+333,459,32,Objective(coastLevel),22,Sun,true);
+            Txt(x,y+370,450,27,"Seu melhor tempo    " + (coastBest>0 ? RaceTime(coastBest) : "—"),18,Spray);
             string source = coastUsb ? usb.Connected ? $"Sensor USB   /   {Rhythm:0} RPM" : "Sensor USB   /   Aguardando conexão" :
                 SimTrigger ? "Simulação   /   RT, scroll ou Page Up e Page Down" : "Simulação   /   Scroll ou Page Up e Page Down";
-            Txt(x,y+397,464,28,source,17,Ice,true);
+            Txt(x,y+438,464,28,source,17,Ice,true);
             if (!coastUsb || usb.Connected)
             {
-                if (CoastButton(x,y+439,447,"Largar   →")) { StartCoast(); return; }
+                if (CoastButton(x,y+484,447,"Largar   →")) { StartCoast(); return; }
             }
-            else Txt(x,y+439,450,47,"Conecte a bike ou escolha a simulação.",20,Sun);
-            if (CoastButton(x,y+496,447,coastUsb ? "Usar pedalada simulada" : "Usar sensor USB"))
+            else Txt(x,y+484,450,47,"Conecte a bike ou escolha a simulação.",20,Sun);
+            if (CoastButton(x,y+547,447,coastUsb ? "Usar pedalada simulada" : "Usar sensor USB"))
             {
                 coastUsb = !coastUsb;
                 if (!coastUsb) usb.Dispose();
-                CoastMenu(records.RaceLevel(coastUsb));
+                CoastMenu(coastLevel);
                 return;
             }
-            if (coastUnlocked > 0)
-            {
-                if (CoastButton(x,y+553,447,"Mudar nível   ›")) SelectCoastLevel((coastLevel+1)%(coastUnlocked+1));
-            }
-            else Txt(x,y+553,450,47,"Suba ao pódio para liberar o nível 2.",18,Spray);
             if (CoastButton(x,y+610,447,"Menu principal")) Go(Page.Home);
 
             float mx = W - 264;
@@ -168,11 +171,11 @@ namespace Trilha
             Box(x,y,536,4,Ice);
             Txt(x+30,y+30,475,65,"CORRIDA EM PAUSA",48,Foam,false,true);
             Txt(x+30,y+98,478,32,race.Reason,19,Spray);
-            if (!coastUsb || usb.Connected)
-            {
-                if (CoastButton(x+30,y+154,476,"Retomar a corrida   →")) { ResumeCoast(); return; }
-            }
-            else Txt(x+30,y+154,476,47,"Reconecte o sensor USB para retomar.",20,Sun);
+            // Keep the same focus while the sensor reconnects. Otherwise the
+            // only remaining button, Abandonar, keeps focus after reconnection.
+            bool ready = !coastUsb || usb.Connected;
+            string resume = ready ? "Retomar a corrida   →" : "Reconecte o sensor USB para retomar.";
+            if (CoastButton(x+30,y+154,476,resume) && ready) { ResumeCoast(); return; }
             if (CoastButton(x+30,y+215,476,"Abandonar e voltar aos níveis")) CoastMenu(race.Level);
         }
 
@@ -185,11 +188,11 @@ namespace Trilha
             x+=32;
             bool next = race.Qualified && race.Level < CoastRace.LevelCount-1;
             bool record = coastBest == 0 || race.Clock < coastBest;
-            Txt(x,y+24,590,29,$"COSTA DO FAROL    /    NÍVEL {race.Level+1}    /    " + (record ? "RECORDE PESSOAL" : "CHEGADA"),17,Ice,true);
+            Txt(x,y+24,590,29,$"COSTA DO FAROL    /    {CoastRace.Title(race.Level).ToUpperInvariant()}    /    " + (record ? "RECORDE PESSOAL" : "CHEGADA"),17,Ice,true);
             Txt(x,y+60,276,71,$"{race.Player.Place}º LUGAR",60,Foam,false,true);
             Txt(x+273,y+60,315,71,RaceTime(race.Clock),60,Foam,false,true,Right);
-            Txt(x,y+131,590,34,next ? $"Classificado para o nível {race.Level+2}" :
-                race.Qualified ? "Campeão da Costa do Farol" : Objective(race.Level) + " para avançar",21,Sun,true);
+            Txt(x,y+131,590,34,next ? $"Meta cumprida! Próximo nível   ·   {CoastRace.Title(race.Level+1)}" :
+                race.Qualified ? "Campeão da Costa do Farol" : Objective(race.Level),21,Sun,true);
             Txt(x,y+168,590,31,$"Melhor volta   {RaceTime(race.BestLap)}     /     {Meters(race.Total)}     /     Pausas   {race.Pauses}",18,Spray);
             for (int i=1; i<=race.Field.Length; i++)
             foreach (var b in race.Field)
@@ -218,7 +221,7 @@ namespace Trilha
             Box(23,22,241,91,Glass);
             Box(23,22,6,91,Ice);
             Txt(44,28,88,73,$"{b.Place}º",64,Foam,false,true);
-            Txt(115,37,147,27,$"DE {race.Field.Length}   /   NÍVEL {race.Level+1}",15,Spray,true);
+            Txt(115,37,147,27,$"DE {race.Field.Length}   /   {CoastRace.Title(race.Level).ToUpperInvariant()}",15,Spray,true);
             Txt(115,62,147,37,$"VOLTA  {race.Lap}/{race.Laps}",28,Ice,false,true);
             Box(23,108,241*Mathf.Clamp01(d/coast.Length),5,Ice);
             Box(mid-117,22,234,70,Glass);
@@ -253,7 +256,12 @@ namespace Trilha
                 float gap = Mathf.Abs(b.Distance-other.Distance);
                 string label = other.Finish > 0 ? $"{other.Name} já chegou" : gap > 14 ?
                     $"{other.Name}    {gap:0} m " + (leading ? "atrás" : "à frente") :
-                    race.Level == 0 ? "META    /    PÓDIO" : race.Level == 1 ? "META    /    1º OU 2º" : "META    /    VITÓRIA";
+                    CoastRace.Goal(race.Level) switch
+                    {
+                        3 => "META    /    PÓDIO",
+                        2 => "META    /    1º OU 2º",
+                        _ => "META    /    VITÓRIA"
+                    };
                 Box(23,117,241,34,Glass);
                 Txt(33,117,221,34,label,16,Foam,true,false,Center);
             }

@@ -11,7 +11,7 @@ namespace Trilha
         Cyclist[] peloton;
         readonly Cyclist[] coastRiders = new Cyclist[RiderCatalog.All.Length];
         CoastRace race;
-        int coastLevel, coastUnlocked;
+        int coastLevel;
         bool coastUsb;
         bool SimTrigger => Array.IndexOf(P.pad, "rightTrigger") < 0;
         float coastTime, coastBest;
@@ -38,7 +38,6 @@ namespace Trilha
         void CoastMenu(int level)
         {
             race = null;
-            coastUnlocked = records.RaceLevel(coastUsb);
             SelectCoastLevel(level);
             Go(Page.Coast);
             cyclist.Hide();
@@ -49,7 +48,7 @@ namespace Trilha
 
         void SelectCoastLevel(int level)
         {
-            coastLevel = Mathf.Clamp(level, 0, coastUnlocked);
+            coastLevel = Mathf.Clamp(level, 0, CoastRace.LevelCount - 1);
             coastBest = -records.Best(Result.RaceGroup(CoastRace.Version, coastLevel, coastUsb), P.id);
         }
 
@@ -135,7 +134,7 @@ namespace Trilha
                 if (left || right) steering = (right ? 1 : 0) - (left ? 1 : 0);
                 float rpm = Rhythm, brake = Controls.Brake(P);
                 if (!coastUsb && SimTrigger)
-                    rpm = Mathf.Max(rpm, (pad?.rightTrigger.ReadValue() ?? 0) * 120);
+                    rpm = Mathf.Max(rpm, (pad?.rightTrigger.ReadValue() ?? 0) * Ride.MaxRhythm);
                 int lap = race.Lap, countdown = Mathf.CeilToInt(race.Countdown);
                 float before = race.Clock;
                 const float step = 1f / 120;

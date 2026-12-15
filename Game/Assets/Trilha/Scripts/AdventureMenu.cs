@@ -62,7 +62,7 @@ namespace Trilha
         bool RoadButton(float x, float y, float width, string label)
         {
             var rect = new Rect(x, y, width, 46);
-            int index = buttonIndex++;
+            int index = MenuButton(rect, label);
             bool focus = selected == index;
             bool hover = rect.Contains(Event.current.mousePosition);
             Box(x, y, width, 46, focus ? Nitro : hover ? Pine : Steel);

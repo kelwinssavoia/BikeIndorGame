@@ -6,6 +6,14 @@ using UnityEngine;
 
 namespace Trilha
 {
+    // Preserve timing data from older saves when rewriting an existing profile.
+    [Serializable]
+    public sealed class SongTiming
+    {
+        public string key;
+        public float bpm, offset;
+    }
+
     [Serializable]
     public sealed class Profile
     {
@@ -19,6 +27,7 @@ namespace Trilha
         public int noteDelayMs;
         public string[] keys, pad;
         public AdventureProgress adventure, adventurePractice;
+        public BreuSave breu, breuPractice;
     }
 
     [Serializable]
@@ -123,12 +132,15 @@ namespace Trilha
 
         public int RaceLevel(bool usb)
         {
+            // Suggest the next challenge even when a rider skipped earlier levels.
             int level = 0;
             foreach (var r in Data.results)
-                if (r.IsRace && r.profile == Data.selected && r.usb == usb && r.rules == CoastRace.Version &&
-                    r.difficulty == level && r.racePlace <= CoastRace.Goal(level))
-                    level = Math.Min(level + 1, CoastRace.LevelCount - 1);
-            return level;
+            {
+                if (!r.IsRace || r.profile != Data.selected || r.usb != usb || r.rules != CoastRace.Version) continue;
+                int next = r.racePlace <= CoastRace.Goal(r.difficulty) ? r.difficulty + 1 : r.difficulty;
+                level = Math.Max(level, next);
+            }
+            return Math.Min(level, CoastRace.LevelCount - 1);
         }
     }
 }

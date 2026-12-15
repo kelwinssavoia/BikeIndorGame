@@ -122,57 +122,64 @@ O player escreve o resultado em `Builds/Verification/player-check.txt` e as capt
 
 ## Circuito Neon
 
-O teste `Game/Verification/NeonChecks.cs` verifica a rampa contínua, o teto, o retorno a 55 RPM na sequência, a resposta musical ao sensor, a pontuação por tempo e proximidade da meta, as 24 grades e a persistência do ranking.
+O Circuito Neon usa apenas a gravação de *Blue (Da Ba Dee)*. As outras gravações e o catálogo original ficam em [art/source-assets/neon](../art/source-assets/neon), fora do aplicativo. As partidas de versões anteriores continuam no histórico.
 
 Com o Editor aberto, execute na raiz do repositório.
 
 ```sh
 unity command --project-path ./Game script run --file Verification/NeonChecks.cs --entry NeonChecks.Main
 unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 150
-sandbox-exec -p '(version 1)(allow default)(deny network-outbound)' \
-  "Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -circuitoNeon \
-  -screen-width 1440 -screen-height 900 -screen-fullscreen 0 \
-  -logFile "$PWD/Builds/Verification/neon-player.log"
+for teste in controleMenu notasNeon ritmoMedio; do
+  "Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" "-$teste" \
+    -screen-width 1440 -screen-height 810 -screen-fullscreen 0 \
+    -logFile "$PWD/Builds/Verification/$teste.log"
+done
 ```
 
-O player de verificação inicia pelo menu, ajusta a cadência pelo scroll, captura a partida e verifica o BPM reproduzido a 42 e 72 RPM, a parada e retomada da música, a pausa da partida, a repetição da faixa, o ranking e o retorno à floresta. Usa perfis temporários. O resultado fica em `Builds/Verification/neon-check.txt`. A latência da TV, das caixas de som e do sensor montado na bicicleta precisa ser conferida no equipamento físico.
+O player usa perfis temporários. A opção `-controleMenu` usa o direcional e o analógico virtuais para conferir a ordem dos botões do Neon, o ajuste de sincronia, o retorno dos perfis, a pausa e a saída de uma partida por notas. Também testa a navegação em Configurar trilha, Comandos e Histórico. O log registra `PASS menu` ao concluir.
 
-### Piloto de notas
+### Blue no Circuito Neon
 
-A opção `-notasNeon` do player de verificação abre **Circuito Neon → Jogar por notas** e percorre *Blue (Da Ba Dee)* inteira. O teste alterna Espaço e clique esquerdo, segura uma tecla durante uma nota, pausa e retoma a faixa e confere a posição do áudio e o placar salvo após a quinta falha. Exercita também as duas pedaladas livres, a primeira estrela e a retomada acelerada depois do descanso. A captura e o resultado ficam em `Builds/Verification/blue-notas.png` e `Builds/Verification/blue-notas.txt`. O teste de regras também injeta pacotes BIKE1 para conferir a primeira volta, a repetição de um pacote e a chegada de vários contatos juntos.
+A gravação local `01-blue-da-ba-dee.mp3` é a edição Dance Fruits de *Blue (Da Ba Dee)*, 48 kHz. O [mapa](../Game/Assets/Trilha/Resources/Neon/BlueNotes.json) define 125 BPM, 68 compassos de 0,0685 s a 130,6285 s e as notas em milissegundos da gravação decodificada. O player compensa os 47 ms da importação antes da reprodução. O ajuste individual de sincronia das notas continua no perfil.
+
+| Multiplicador | Andamento | Notas | Menor intervalo real |
+| --- | --- | --- | --- |
+| 1× | 125 BPM | 147 | 476 ms |
+| 2× | 130 BPM | 151 | 458 ms |
+| 3× | 135 BPM | 155 | 441 ms |
+| 4× | 140 BPM | 159 | 425 ms |
+| 5× | 145 BPM | 163 | 410 ms |
+| 6× | 150 BPM | 167 | 397 ms |
+| 7× | 155 BPM | 171 | 384 ms |
+
+No modo por notas, os trechos livres da gravação vão de 19,269 a 26,949 s e de 82,629 a 90,309 s. Os dois cortes antes da volta do grave ficam sem notas. Os sprints retomam no bumbo, perto de 36,552 e 99,912 s. A verificação de regras compara as notas com ataques medidos no MP3 e com a grade de 480 ms. As janelas de ±160 ms continuam separadas mesmo a 155 BPM.
+
+No ritmo médio, `rpm` define o centro da faixa no primeiro tempo do compasso indicado por `bar`. A meta varia de forma linear entre os pontos e fica dentro de 55–80 RPM em *Blue*. A margem é de 5 RPM para cada lado. A média usa até 80 amostras a 20 Hz, com o relógio de reprodução parado na pausa e uma janela nova a cada repetição.
+
+O teste `Game/Verification/NeonChecks.cs` confirma que só *Blue* está no pacote e recupera os recordes dos dois modos de um perfil de teste. Percorre oito repetições de cada modo e verifica os limites de RPM, a saída e a recuperação da faixa, o piso de zero, o multiplicador e o descanso. Compara também as pontuações a 30 e 144 quadros por segundo e injeta pacotes BIKE1 para verificar pulsos individuais, repetidos e em lote.
+
+- `-notasNeon` abre **Jogar por notas**, alterna Espaço e clique esquerdo, segura uma tecla durante uma nota, pausa e retoma a música, passa pelos dois trechos livres e inicia a segunda repetição a 130 BPM. Deixa sete notas passarem, retoma com 2× e confere o resultado salvo manualmente. O relatório e a captura ficam em `Builds/Verification/blue-notas.txt` e `blue-notas.png`.
+- `-ritmoMedio` entra pelo botão **Ritmo médio**, simula um atraso de 1,2 s na contagem inicial e confere que o jogo continua sem computar amostras antes da primeira batida. Depois, simula 55, 100 e 60 RPM pelo scroll e verifica a média móvel, os dois sentidos da pontuação, a pausa, o áudio, o reinício e a separação dos rankings. Gera `ritmo-medio.txt`, `ritmo-medio.png` e `ritmo-acima.png` na pasta de verificação.
 
 Para medir a sincronia do áudio, rode o player de verificação com `-sincroniaBlue /tmp/blue-audio` e execute `python3 Game/Verification/check_blue_sync.py /tmp/blue-audio` com FFmpeg, NumPy e SciPy disponíveis. O teste compara doze trechos captados do mixer com o MP3 original, incluindo retomadas a 125, 130 e 155 BPM. Aceita até 10 ms de desvio e exige correlação acima de 0,9.
 
 ### Orla do modo por notas
 
+Em 15 de dezembro de 2026, o teste por notas em 1280 × 720 completou a primeira volta e entrou na segunda com o multiplicador 2×. Registrou 148 acertos e 15.050 pontos, com 8.288 quadros ativos, mediana de 16,7 ms e percentil 95 de 17,1 ms. As doze comparações entre o mixer e a gravação original tiveram desvio absoluto inferior a 0,1 ms e correlação mínima de 0,994. Esses valores medem a reprodução interna. A latência das caixas, do monitor e do sensor físico continua dependendo do equipamento.
+
+O teste de ritmo médio manteve a média ao pausar e recuperou pontos depois de voltar à faixa. O teste USB usou uma porta serial virtual do macOS. A compilação de uso normal em `Builds/CircuitoNeon/BikeIndoor.app` passou sem avisos ou erros e a assinatura local passou pela verificação estrita. [Partida por notas](imagens/blue-notas.png) · [Ritmo médio](imagens/ritmo-medio.png)
+
 Em 11 de dezembro de 2026, o player de verificação no Apple M4 percorreu a primeira volta de *Blue* e iniciou a segunda a 130 BPM. A partida terminou com 137 acertos e 13.850 pontos. O teste verificou o ciclista articulado, o retorno à trilha e a restauração do céu. Em 1920 × 1080, 8.082 quadros ativos tiveram mediana de 16,7 ms e percentil 95 de 17,0 ms. Na conferência separada do mixer, o maior desvio absoluto entre os doze trechos e a gravação foi de 0,0 ms. [Captura da partida](imagens/orla-notas.jpg)
-
-### Biblioteca de músicas
-
-O teste de regras percorre um ciclo completo na meta e com desvios de cadência. Para verificar o player, prepare uma pasta temporária com um arquivo de cada formato (MP3, OGG Vorbis e WAV, nessa ordem alfabética). A verificação usa amostras de 4,55 s a 120 BPM com início configurado em 0,25 s. Depois de gerar o player de verificação, execute:
-
-```sh
-"Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -neonBiblioteca /caminho/para/amostras
-```
-
-A verificação copia os arquivos para um perfil temporário, ouve e marca o BPM, reabre a configuração salva e mede a posição de reprodução após mudanças de faixa, subidas e descidas de andamento. O relatório fica em `resultado.txt` na pasta das amostras.
 
 ### Perfis e trânsito da orla
 
-A opção `-perfisLocais` do player de verificação percorre criação, edição, cancelamento e troca a partir do piloto. Confere os dois modelos durante a partida, relê o perfil do disco e verifica a atribuição dos resultados. O relatório é salvo em `perfis.txt` ao lado do aplicativo de verificação.
+A opção `-perfisLocais` do player de verificação percorre criação, edição, cancelamento e troca a partir do Circuito Neon. Confere os dois modelos durante a partida, relê o perfil do disco e verifica a atribuição dos resultados. O relatório é salvo em `perfis.txt` ao lado do aplicativo de verificação.
 
 ```sh
 unity command --project-path ./Game script run --file Verification/OrlaChecks.cs --entry OrlaChecks.Main
 ```
 
 O teste inspeciona as cinco carrocerias importadas, as quatro regiões de contato dos pneus e as pinturas alternativas. Simula uma hora de tráfego com cadência variável, inclusive a passagem pela emenda do circuito, e mede o movimento da pelve e dos pés dos dois personagens a 100 RPM.
-
-### Estúdio de marcação
-
-O player de verificação aceita `-estudio` e trabalha com um arquivo de perfis temporário. Exercita marcação em reprodução e pausa, trechos livres, desfazer/refazer, persistência, ensaio, oficialização, seleção entre faixas e importação de WAV. Gera `estudio.txt` e capturas da linha do tempo e da trilha.
-
-Com `-sincroniaEstudio /caminho/para/capturas`, o player registra a saída do mixer depois de cinco reposicionamentos em *Blue*. Execute `python3 Game/Verification/check_studio_sync.py /caminho/para/capturas` com FFmpeg, NumPy e SciPy. O teste compara as amostras com o MP3 original a 50%, 75% e 100%, com tolerância de 10 ms e correlação mínima de 0,90.
-
 
 ## Provador de uniformes da versão 0.3.0
 
@@ -203,9 +210,21 @@ Os relatórios ficam em `Builds/Verification/rota-treino.txt` e `Builds/Verifica
 
 ## Costa do Farol
 
-O teste de regras simula nove corridas, com três ritmos por nível. Verifica direção proporcional, frenagem, perda de velocidade no acostamento, vácuo, contato entre bicicletas, chegada decidida dentro do mesmo passo de simulação e contagem de voltas. Também testa a pausa de todos os participantes, a distância através da linha de chegada, a classificação pelo menor tempo de cada perfil e os desbloqueios separados por entrada. A prova sem virar a 120 RPM termina fora do pódio.
+O teste de regras simula três ritmos em cada um dos cinco níveis. Verifica direção proporcional, frenagem, perda de velocidade no acostamento, vácuo, contato entre bicicletas, chegada decidida dentro do mesmo passo de simulação e contagem de voltas. Também testa a pausa de todos os participantes, a distância através da linha de chegada, a classificação pelo menor tempo de cada perfil e a separação por entrada e versão das regras.
 
-O aplicativo de teste usa um perfil temporário e um controle virtual. Ele entra pelo menu, pilota com o analógico, pausa, retoma, termina o nível Estreante, verifica a gravação, inicia e abandona o nível Esporte e volta à trilha. Na variante USB, uma porta serial virtual transmite mensagens BIKE1 de 65 RPM. O teste injeta scroll e RT para conferir a exclusividade da bike. Interrompe o sinal por três segundos e confere se o cronômetro fica parado até a reconexão e a retomada. O controle e a bicicleta físicos ainda precisam ser avaliados.
+Nas regras v2, os cinco rivais completaram as provas com a bike do jogador parada na largada. O teste no Unity mede a cadência dos rivais enquanto correm e divide o tempo do vencedor pelo número de voltas.
+
+| Nível | Média dos rivais | Tempo médio do líder por volta |
+| --- | ---: | ---: |
+| Fácil | 60,5 RPM | 84,90 s |
+| Médio | 78,2 RPM | 68,25 s |
+| Difícil | 93,9 RPM | 57,11 s |
+| Elite | 105,8 RPM | 51,13 s |
+| Expert | 119,3 RPM | 47,83 s |
+
+Em outro teste, o jogador esperou o líder completar uma volta e então correu a 200 RPM, buscando o lado interno das curvas. Terminou em 6º nas quatro provas de múltiplas voltas. Largando junto com o grupo no Expert, a simulação a 120 RPM pelo centro chegou em 6º e a de 133 RPM por dentro venceu.
+
+O aplicativo de teste usa um perfil temporário e um controle virtual. Ele entra direto no Expert, volta ao Fácil, pilota com o analógico, pausa, retoma, verifica a gravação da chegada, inicia e abandona o Médio e volta à trilha. Na variante USB, uma porta serial virtual transmite mensagens BIKE1 de 65 RPM. O teste injeta scroll e RT para conferir a exclusividade da bike. Interrompe o sinal por três segundos e confere se o cronômetro fica parado até a reconexão e a retomada. O controle e a bicicleta físicos ainda precisam ser avaliados.
 
 Com o Editor aberto, execute na raiz do projeto.
 
@@ -216,7 +235,7 @@ unity command --project-path ./Game script run --file Verification/BuildPlayerCh
 python3 Game/Verification/CoastUsb.py
 ```
 
-Os relatórios ficam em `Builds/Verification/farol-sim.txt` e `Builds/Verification/farol-usb.txt`. O aplicativo jogável local fica em `Builds/CostaDoFarol/BikeIndoor.app`.
+Os relatórios ficam em `Builds/Verification/farol-sim.txt` e `Builds/Verification/farol-usb.txt`. O aplicativo jogável local fica em `Builds/CostaDoFarolExpert/BikeIndoor.app`.
 
 ## Elenco no Unity
 
@@ -232,3 +251,24 @@ unity command --project-path ./Game script run --file Verification/ElencoChecks.
 unity command --project-path ./Game script run --file Verification/BuildPlayerCheck.cs --entry BuildPlayerCheck.Main --timeout 180
 "Builds/Verification/TrailCheck.app/Contents/MacOS/Trilha Indoor" -perfisLocais -screen-width 1440 -screen-height 810 -screen-fullscreen 0 -logFile "$PWD/Builds/Verification/perfis-elenco.log"
 ```
+
+## História · BREU
+
+Em 11 de dezembro de 2026, o teste de regras concluiu 180 travessias. Ele combina 15 estradas, duas variantes, os dois sentidos e ritmos de 30, 60 e 100 ciclos por minuto. Também verifica a posição dos destinos, o efeito da reserva, o encerramento do prazo, a opção de tempo adicional e a retomada do progresso.
+
+O aplicativo de teste usa um perfil temporário, controle virtual e simulação acelerada para percorrer a história. Verifica os menus, as pausas, a retomada, a investigação, a expedição livre e o retorno à trilha. A interface foi verificada em 1440 × 810. As capturas e os relatórios em `Builds/Tempestade/qa/` podem revelar a história.
+
+O ensaio de USB transmite pacotes BIKE1 de 65 ciclos por minuto por uma porta serial virtual do macOS. Interrompe a transmissão por três segundos e verifica a suspensão do relógio e a retomada. A leitura do sensor físico e a calibração na bicicleta ainda precisam ser verificadas com o equipamento conectado.
+
+Com o projeto aberto no Unity, execute na raiz do repositório.
+
+```sh
+unity command --project-path ./Game script run --file Verification/BreuChecks.cs --entry BreuChecks.Main --timeout 120
+unity command --project-path ./Game script run --file Verification/BuildBreuCheck.cs --entry BuildBreuCheck.Main --timeout 240
+QA="$PWD/Builds/Tempestade/qa"
+"$QA/BreuCheck.app/Contents/MacOS/Trilha Indoor" -breu -screen-width 1440 -screen-height 810 -screen-fullscreen 0 -logFile "$QA/check.log"
+python3 Game/Verification/BreuUsb.py
+cat "$QA/breu-check.txt" "$QA/breu-usb.txt"
+```
+
+O aplicativo para jogar fica em `Builds/Tempestade/BikeIndoor.app`. O pacote local `Builds/Tempestade/BikeIndoor-BREU-macOS-arm64.dmg` contém o mesmo aplicativo e um atalho para Aplicativos.

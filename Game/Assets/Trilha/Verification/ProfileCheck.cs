@@ -25,7 +25,14 @@ namespace Trilha
             {
                 yield return null;
                 for(int n=0;selected!=button && n<buttonCount;n++)
-                    yield return Press(GamepadButton.DpadDown);
+                {
+                    var move = GamepadButton.DpadDown;
+                    var current = menuButtons[selected];
+                    var goal = menuButtons[button];
+                    if (current.y == goal.y && (page != Page.ProfileEditor || selected > lastStepper))
+                        move = current.x < goal.x ? GamepadButton.DpadRight : GamepadButton.DpadLeft;
+                    yield return Press(move);
+                }
                 if(selected!=button) throw new InvalidOperationException("Botão do perfil inacessível");
                 yield return Press(GamepadButton.South);
             }
@@ -54,7 +61,7 @@ namespace Trilha
 
             IEnumerator CheckRider(string model, string bike, bool custom)
             {
-                yield return PrepareMusic(true);
+                BeginNeon(NeonPlay.Notes);
                 yield return null;
                 CheckModel(cyclist.Frame, model, bike, custom);
                 if (custom) yield return Capture("ciclista-orla");
@@ -146,7 +153,7 @@ namespace Trilha
             OpenMusicMenu();
             yield return CheckRider("F15", "B43", true);
             OpenMusicMenu();
-            yield return Choose(1); // Perfis a partir do piloto.
+            yield return Choose(2); // Perfis a partir do Circuito Neon.
             yield return Choose(0); // Reativar o primeiro perfil.
             CloseProfiles();
             if(page!=Page.Music || P.id!=original || !P.kit.Equals(default(RiderKit))) throw new InvalidOperationException("Retorno ao piloto");

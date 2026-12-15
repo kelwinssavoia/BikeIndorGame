@@ -14,7 +14,7 @@ _Evitar_: conta online, login.
 **Faixa:** uma das três posições laterais disponíveis sobre a mesma trilha.
 _Evitar_: estrada independente, pista reta obrigatória.
 
-**Corrida:** disputa de posição com outros ciclistas num circuito fechado. O nível define o número de voltas, o ritmo do pelotão e a colocação necessária para avançar.
+**Corrida:** disputa de posição com outros ciclistas num circuito fechado. O jogador escolhe o nível de Fácil a Expert. Cada nível define o número de voltas, a cadência média do pelotão e a meta de colocação.
 
 **Direção livre:** controle contínuo da trajetória da bike em toda a largura da pista de corrida. A inclinação do analógico determina quanto a bike vira.
 

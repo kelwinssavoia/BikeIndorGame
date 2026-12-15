@@ -105,3 +105,15 @@ Para reconstruir as malhas agrupadas e as curvas de animação a partir das font
 ### Rosto do ciclista masculino (0.3.1)
 
 A cabeça e os olhos usam a malha e as texturas de **Male_Adult_07**, da biblioteca Microsoft Rocketbox. A adaptação para a bicicleta inclui encaixe do pescoço, gola e fitas do capacete, união das texturas ao uniforme e novos pesos de animação. A licença MIT acompanha o aplicativo em StreamingAssets/Licenses. [Modelo de origem](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_07) · [Licença distribuída](../Game/Assets/StreamingAssets/Licenses/Microsoft-Rocketbox.txt)
+
+## História · BREU
+
+A malha das estradas, os abrigos, as ruínas, a infraestrutura elétrica e os efeitos da tempestade são gerados no Unity. O modo reutiliza as bicicletas, os ciclistas e os veículos do projeto. O acabamento de desgaste na roupa fica ativo durante BREU.
+
+As texturas externas em `Game/Assets/Trilha/Resources/Breu/` vêm da Poly Haven, sob [CC0](https://polyhaven.com/license).
+
+| Origem | Autoria | Arquivos locais |
+| --- | --- | --- |
+| [Cracked Concrete](https://polyhaven.com/a/cracked_concrete) | Dimitrios Savva | `cracked_concrete_diff_2k.jpg` e `cracked_concrete_nor_gl_2k.jpg` |
+| [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) | Dimitrios Savva e Rico Cilliers | `cracked_concrete_wall_diff_2k.jpg` |
+| [Cedar Bridge Sunset 1](https://polyhaven.com/a/cedar_bridge_sunset_1) | Dario Barresi | `Front.jpg`, panorama com 4096 pixels de largura |

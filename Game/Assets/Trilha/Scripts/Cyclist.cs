@@ -85,6 +85,16 @@ namespace Trilha
                 bike.Lean, .48f * Mathf.InverseLerp(8, 13, bike.Speed));
         }
 
+        internal void DrawBreu(BreuTrip trip, float rpm, float dt, bool brake)
+        {
+            ShowNightKit(false);
+            var q=trip.Road.Face(trip.distance);
+            root.SetLocalPositionAndRotation(trip.Road.Point(trip.distance,trip.side,trip.Height),
+                q*Quaternion.Euler(0,-trip.lean*.51f,0));
+            Animate(dt,dt>0,rpm,trip.speed,trip.crouch>.45f,brake,0,
+                Mathf.Clamp(trip.lean,-16,16),.68f*Mathf.InverseLerp(7,12,trip.speed));
+        }
+
         public void DrawRival(Ride ride, float dt)
         {
             var duel = ride.Story;

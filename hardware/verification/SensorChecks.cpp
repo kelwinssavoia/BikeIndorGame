@@ -67,8 +67,12 @@ int main(int argc, char** argv) {
       const auto accepted = pulseCount;
       passage(at + 800); // reed bounce must not add another turn
       require(pulseCount == accepted, "Contact bounce counted as a turn");
+      passage(at + 40000); // a second falling edge can outlast the old 25 ms guard
+      require(pulseCount == accepted && lastPulseUs == at, "Double contact moved the reference");
       const auto p = report(at + 50000, "slow-moving", trace);
       require(p.moving == 1 && p.period == ms * 1000, "Slow trace period changed");
+      passage(at + 240000);
+      require(pulseCount == accepted && lastPulseUs == at, "Late echo shortened the next slow turn");
     }
     require(pulseCount == 12, "Slow trace lost turns");
     auto stopped = report(at + 3500000, "slow-stop", trace);
@@ -93,6 +97,8 @@ int main(int argc, char** argv) {
       passage(at);
       const auto p = report(at + 50000, "fast-moving", trace);
       require(p.moving && p.period == ms * 1000, "Fast trace lost its period");
+      passage(at + 80000);
+      require(lastPulseUs == at, "Echo shortened the next fast turn");
     }
     require(pulseCount == 10, "Fast trace lost turns");
     require(report(at + 1499999, "fast-coasting", trace).moving, "Premature fast stop");
@@ -122,7 +128,19 @@ int main(int argc, char** argv) {
     Serial.space = 128;
     require(report(fakeTimeUs + 50000, "wrap-backpressure", trace).count == 3, "UART backpressure lost contact");
 
-    std::cout << "PASS: real slow/fast traces, bounce, stop/resume, clock rollover and UART backpressure\n";
+    // Do not lock a rider into a slow pace or assume one magnet per cycle.
+    reboot();
+    passage(1000000);
+    passage(2600000);
+    passage(2899999);
+    require(pulseCount == 2, "Late echo during a slow turn");
+    passage(2900000);
+    require(pulseCount == 3 && pulsePeriodUs == 300000, "Lost 200 RPM after slow turn");
+    reboot();
+    for (int i = 0; i < 9; ++i) passage(1000000 + i * 37500);
+    require(pulseCount == 9 && pulsePeriodUs == 37500, "Lost pulses at eight contacts per cycle");
+
+    std::cout << "PASS: slow/fast traces, double contacts, 1-8 pulses/cycle, stop/resume, clock rollover and UART backpressure\n";
     return EXIT_SUCCESS;
   } catch (const std::exception& e) {
     std::cerr << "FAIL: " << e.what() << '\n';

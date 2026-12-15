@@ -16,9 +16,9 @@ namespace Trilha
         Neon,
         Music,
         ProfileEditor,
-        Studio,
         Adventure,
-        Coast
+        Coast,
+        Breu
     }
 
     public sealed partial class TrailGame : MonoBehaviour
@@ -56,7 +56,7 @@ namespace Trilha
         int lastCleared;
         string Category => Result.Group(ride.Course.Seed, Course.Version, P.difficulty, P.free, P.usb, ride.Course.FirstRegion);
 
-        bool UsingUsb => page == Page.Coast ? coastUsb :
+        bool UsingUsb => page == Page.Breu ? breuUsb : page == Page.Coast ? coastUsb :
             page == Page.Adventure || (playing && ride.Story != null) ? !storySim : P.usb;
         float Rhythm => UsingUsb ? usb.Stream.PerMinute / Mathf.Max(1, P.pulses) : sim.Rhythm;
 
@@ -123,27 +123,19 @@ namespace Trilha
 
         void Go(Page target)
         {
+            if (page == Page.Breu && target != Page.Breu) LeaveBreu();
             if (page == Page.Coast && target != Page.Coast) LeaveCoast();
             if (page == Page.ProfileEditor && target != page && outfitStage) outfitStage.SetActive(false);
-            if (page == Page.Studio && target != Page.Studio) ReleaseStudio();
-            if (page == Page.Music && target != Page.Music)
-            {
-                StopPreview();
-                musicRequest++;
-                loadingMusic=false;
-            }
             if (page == Page.Neon && target != Page.Neon)
             {
-                neonMusic.Select(null);
-                activeSet?.Dispose();
-                activeSet=null;
+                StopNoteInput();
+                neonMusic.Stop();
                 city.Show(false,cam);
                 cyclist.ShowNightKit(false);
                 trailScenery.SetActive(true);
             }
+            ChangeMenu(target);
             page = target;
-            selected = 0;
-            pressed = false;
             editBinding = -1;
             historyPage = 0;
             historyCategory = null;
@@ -244,9 +236,12 @@ namespace Trilha
                 return;
             float dt = Time.unscaledDeltaTime;
             if (UsingUsb)
+            {
+                usb.Stream.PulsesPerCycle = P.pulses;
                 usb.Poll(Time.realtimeSinceStartup);
+            }
+            if (page == Page.Breu) { UpdateBreu(dt); return; }
             if (page == Page.Coast) { UpdateCoast(dt); return; }
-            if (page == Page.Studio) { UpdateStudio(); return; }
             if (page == Page.Neon)
             {
                 UpdateNeon();
@@ -484,8 +479,8 @@ namespace Trilha
 
         void OnApplicationFocus(bool focus)
         {
+            if (!focus && page == Page.Breu) PauseBreu("A janela perdeu o foco.");
             if (!focus && page == Page.Coast) PauseCoast("A janela do jogo perdeu o foco.");
-            if (!focus && page == Page.Studio) PauseStudio();
             if (!focus && page == Page.Neon) HoldNeon("A janela perdeu o foco.");
             if (!focus && playing && ride != null && (ride.State == Stage.Riding || ride.State == Stage.Ready))
             {
@@ -498,7 +493,7 @@ namespace Trilha
         {
             if (records == null)
                 return;
-            if (page == Page.Studio) SaveStudioDraft();
+            if (page == Page.Breu) records.Save();
             if (page == Page.Neon && !saved) EndNeon("Aplicativo encerrado.");
             if (playing && !saved)
                 Finish("Aplicativo encerrado.");

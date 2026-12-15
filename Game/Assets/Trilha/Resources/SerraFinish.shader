@@ -30,6 +30,8 @@ Shader "Trilha/Serra"
    TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
    TEXTURE2D(_MetalRough); SAMPLER(sampler_MetalRough);
    float4 _TrailSun,_TrailSunColor,_TrailAmbient,_TrailHorizon,_TrailClimate,_LampPosition,_LampForward;
+   float _BreuDust;
+   TEXTURE2D(_DirtScan); SAMPLER(sampler_DirtScan);
    struct Input {float2 panel:TEXCOORD1;float4 p:POSITION;float3 n:NORMAL;float4 t:TANGENT;float2 uv:TEXCOORD0;};
    struct V {float2 panel:TEXCOORD4;float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 t:TEXCOORD2;float2 uv:TEXCOORD3;};
    V Vert(Input i) {
@@ -41,6 +43,14 @@ Shader "Trilha/Serra"
     #ifdef RIDER_KIT
     base=ApplyRiderKit(base,i.uv,i.panel);
     #endif
+    if(_BreuDust>.5){
+        float2 cloth=i.uv*6.3;
+        float grit=SAMPLE_TEXTURE2D(_DirtScan,sampler_DirtScan,cloth).r;
+        float stains=SAMPLE_TEXTURE2D(_DirtScan,sampler_DirtScan,cloth*.39).g;
+        float mud=smoothstep(.15,.34,grit*.56+stains*.94);
+        float grey=dot(base,float3(.32,.56,.12));
+        base=lerp(lerp(base,grey*float3(.89,.85,.72),.52)*.68,float3(.16,.087,.037)*(.21+grit*2.8),mud*.87);
+    }
     float2 mr=SAMPLE_TEXTURE2D(_MetalRough,sampler_MetalRough,i.uv).gb;
     float3 normal=SAMPLE_TEXTURE2D(_NormalMap,sampler_NormalMap,i.uv).rgb*2-1;
     float3 n=normalize(i.n),t=normalize(i.t.xyz);

@@ -24,7 +24,7 @@ O WROOM DevKit normalmente usa uma ponte USB para serial; não pressupor USB nat
 - Enviar estado e eventos por serial sem bloquear a contagem.
 - Informar parada de rotação e manter sinal de comunicação, permitindo distinguir parada de desconexão.
 
-A instalação atual foi conferida pelo usuário em uma passagem por volta completa do pedal. O firmware do jogo usa filtro de 25 ms entre bordas e envio a cada 100 ms. Alterar a posição do sensor ou do ímã exige conferir a calibração novamente. Um único ímã não revela sentido de rotação nem mede resistência ou potência.
+A instalação atual foi conferida pelo usuário em uma passagem por volta completa do pedal. O firmware do jogo filtra repiques antes de atualizar o contador e envia o estado a cada 100 ms. Alterar a posição do sensor ou do ímã exige conferir a calibração novamente. Um único ímã não revela sentido de rotação nem mede resistência ou potência.
 
 ## Comunicação proposta
 
@@ -36,7 +36,7 @@ A integração atual usa um leitor nativo macOS, exercitado com porta serial vir
 
 ## Implementação do MVP no macOS
 
-O sketch `hardware/BikeSensor/BikeSensor.ino` usa o GPIO27 com pull-up e interrupção na borda de descida. Na placa recebida, o pino está marcado D27. O filtro entre bordas é de 25 ms. O ESP32 envia uma linha a cada 100 ms em 115200 baud, 8N1. O intervalo usa o relógio do dispositivo. A instalação foi calibrada pelo usuário em uma passagem por volta completa do pedal.
+O sketch `hardware/BikeSensor/BikeSensor.ino` usa o GPIO27 com pull-up e interrupção na borda de descida. Na placa recebida, o pino está marcado D27. O ESP32 envia uma linha a cada 100 ms em 115200 baud, 8N1. O intervalo usa o relógio do dispositivo.
 
 ```text
 BIKE1,tempo_ms,contador,intervalo_us,movendo
@@ -47,9 +47,19 @@ BIKE1,12300,15,1000000,1
 
 O leitor descarta linhas malformadas e duplicadas, exige um pulso novo ao conectar e limpa a leitura no reinício do dispositivo. Após 1,2 s sem uma mensagem válida de uma conexão estabelecida, o jogo pausa a tentativa. A reconexão permite preparar a retomada. Fechar o Monitor Serial do Arduino antes de abrir o jogo para liberar a porta.
 
+### Leituras duplas
+
+O ESP32 ignora bordas que chegam antes de um terço do último intervalo aceito. Essa janela começa em 37,5 ms e fica entre 37,5 e 300 ms para atender instalações com um a oito pulsos por ciclo. A borda descartada preserva o instante da última passagem válida.
+
+O jogo também filtra mensagens BIKE1 de placas com o firmware anterior. O intervalo mínimo por pulso é de 300 ms divididos pelos pulsos por ciclo do perfil, conforme o teto de 200 RPM. Se uma leitura isolada indicar mais que o dobro do ritmo anterior, o leitor aguarda a próxima passagem para confirmar a aceleração. Essa confirmação pode atrasar em um pulso a resposta a uma arrancada brusca.
+
+Por exemplo, se o sensor registrar uma volta de 1 segundo como dois intervalos de 80 e 920 ms, o jogo soma os dois e mantém 60 RPM. Se a passagem e o repique chegarem na mesma mensagem, o jogo conta um contato e mantém a última cadência válida. A conexão continua ativa e os modos que contam pedaladas recebem apenas os contatos aceitos.
+
+### Configuração e verificação
+
 Em **Configurar trilha**, escolha **Sensor USB**, configure **Pulsos por ciclo: 1** para a instalação já testada e ajuste o ritmo confortável a partir do indicador. O leitor procura portas USB, WCH e SLAB em `/dev/cu.*`. Para selecionar uma porta específica entre vários dispositivos, feche o aplicativo e use `open Builds/BikeIndoor.app --args -bike-port /dev/cu.NOME_DA_PORTA`.
 
-A versão anterior do sketch compilou com Arduino-ESP32 2.0.17 para `esp32:esp32:esp32`. A atualização de parada/retomada foi compilada e executada com um adaptador Arduino no computador, e 36 mensagens produzidas pelo sketch passaram pelo parser real do Unity. A compilação desta atualização para o ESP32 e o teste físico dentro do jogo ainda dependem de carregar a placa. O [guia do firmware](../hardware/BikeSensor/README.md) contém os passos e comandos de verificação.
+O sketch com filtro de repiques compilou para ESP32 Dev Module com Arduino-ESP32 2.0.17. O teste nativo reproduziu os intervalos medidos na bike e injetou repiques. As 36 mensagens geradas passaram pelo leitor do Unity. A validação na bicicleta física continua pendente. O [guia do firmware](../hardware/BikeSensor/README.md) contém os passos e comandos de verificação.
 
 O fonte do transporte é `hardware/bike_serial.c`. Para reconstruir a biblioteca universal no Mac:
 

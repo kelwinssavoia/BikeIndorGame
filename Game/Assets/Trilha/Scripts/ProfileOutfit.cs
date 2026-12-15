@@ -12,7 +12,7 @@ namespace Trilha
         readonly Cyclist[] fittingRiders = new Cyclist[RiderCatalog.All.Length];
         Cyclist fitting;
         bool outfitDirty;
-        int outfitView, outfitStep;
+        int outfitView, lastStepper;
         static readonly string[] Views = { "Conjunto", "Lateral", "Costas", "Rosto" };
         static readonly Vector3[] Angles = {
             new(3.2f, .58f, 2.35f), new(3.8f, .16f, 0), new(1.75f, .62f, -3.4f), new(.85f, .08f, 2.2f)
@@ -71,25 +71,24 @@ namespace Trilha
         // One stop per selector for up/down navigation. Both arrows and the controller work.
         int Stepper(float x, float y, float w, float h, string value)
         {
-            int index = buttonIndex++;
-            bool focus = index == selected;
             var rect = new Rect(x, y, w, h);
-            Box(x, y, w, h, rect.Contains(Event.current.mousePosition) ? new Color32(55, 90, 76, 255) : Pine);
-            if (focus) Box(x, y, 4, h, Mint);
-            Txt(x + 3, y, 22, h, "‹", 24, Mint, true, false, TextAnchor.MiddleCenter);
-            Txt(x + 20, y, w - 40, h, value, w < 140 ? 16 : 18, Cream, true, false, TextAnchor.MiddleCenter);
-            Txt(x + w - 25, y, 22, h, "›", 24, Mint, true, false, TextAnchor.MiddleCenter);
+            int index = MenuButton(rect, value);
+            lastStepper = index;
+            bool focus = index == selected;
+            Box(x, y, w, h, focus ? Mint : rect.Contains(Event.current.mousePosition) ? new Color32(55, 90, 76, 255) : Pine);
+            Txt(x + 3, y, 22, h, "‹", 24, focus ? Ink : Mint, true, false, TextAnchor.MiddleCenter);
+            Txt(x + 20, y, w - 40, h, value, w < 140 ? 16 : 18, focus ? Ink : Cream, true, false, TextAnchor.MiddleCenter);
+            Txt(x + w - 25, y, 22, h, "›", 24, focus ? Ink : Mint, true, false, TextAnchor.MiddleCenter);
             bool clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
-            if (!clicked && !(focus && (pressed || outfitStep != 0) && Event.current.type == EventType.Repaint)) return 0;
-            int change = clicked ? (Event.current.mousePosition.x < x + 35 ? -1 : 1) : outfitStep == 0 ? 1 : outfitStep;
+            if (!clicked && !(focus && (pressed || menuStep != 0) && Event.current.type == EventType.Repaint)) return 0;
+            int change = clicked ? (Event.current.mousePosition.x < x + 35 ? -1 : 1) : menuStep == 0 ? 1 : menuStep;
             selected = index;
             pressed = false;
-            outfitStep = 0;
+            menuStep = 0;
             outfitDirty = true;
             return change;
         }
 
-        static int Cycle(int value, int step, int count) => (value + step + count) % count;
         string StyleName(int style) => RiderCatalog.Resolve(draftCharacter, style).Character.ToString();
 
         int NextStyle(int style, int step)
@@ -115,6 +114,8 @@ namespace Trilha
             draft = GUI.TextField(new Rect(controls + 80, y + 22, 286, 44), draft, 22, fieldStyle);
             if (Btn(controls + 376, y + 22, 200, 44, "Emblema  ·  " + avatars[draftEmblem]))
                 draftEmblem = (draftEmblem + 1) % avatars.Length;
+            else if (selected == 0 && menuStep != 0 && Event.current.type == EventType.Repaint)
+                draftEmblem = Cycle(draftEmblem, menuStep, avatars.Length);
 
             const float previewWidth = 520;
             if (outfitImage && Event.current.type == EventType.Repaint)
@@ -165,7 +166,6 @@ namespace Trilha
                     outfitView = i;
                     outfitDirty = true;
                 }
-            if (Event.current.type == EventType.Repaint) outfitStep = 0;
         }
 
         void OutfitRow(float x, float y, string piece, ref int style, ref int dye)

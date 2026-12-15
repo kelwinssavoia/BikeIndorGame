@@ -31,6 +31,17 @@ namespace Trilha
             yield return Press(GamepadButton.South);
             yield return new WaitForSecondsRealtime(.45f);
             Assert(page == Page.Coast && !trailScenery.activeSelf && island.activeSelf, "Menu");
+            yield return Press(GamepadButton.DpadLeft);
+            Assert(coastLevel == CoastRace.LevelCount - 1 && checkedFocus.StartsWith("Largar"), "Acesso direto ao Expert");
+            Shot("expert");
+            yield return Press(GamepadButton.South);
+            Assert(race != null && race.Level == coastLevel && race.Laps == 5, "Largada no Expert");
+            yield return Press(GamepadButton.Start);
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.South);
+            Assert(race == null && records.Data.results.Count == 0, "Abandono no Expert");
+            yield return Press(GamepadButton.DpadRight);
+            Assert(coastLevel == 0, "Volta ao Fácil");
             if (serial)
             {
                 yield return Press(GamepadButton.DpadDown);
@@ -38,6 +49,7 @@ namespace Trilha
                 float deadline = Time.realtimeSinceStartup + 10;
                 while ((!usb.Connected || Rhythm < 60) && Time.realtimeSinceStartup < deadline) yield return null;
                 Assert(coastUsb && usb.Connected, "Conexão");
+                if (!checkedFocus.StartsWith("Largar")) yield return Press(GamepadButton.DpadUp);
             }
             Shot("menu");
             yield return new WaitForSecondsRealtime(.4f);
@@ -58,8 +70,11 @@ namespace Trilha
                     float at = race.Clock;
                     while ((!usb.Connected || Rhythm < 60) && Time.realtimeSinceStartup < timeout) yield return null;
                     Assert(at == race.Clock && usb.Connected, "Reconexão USB");
+                    yield return null;
+                    Assert(checkedFocus.StartsWith("Retomar"), "Foco na retomada após reconexão");
                     disconnected = true;
                     yield return Press(GamepadButton.South);
+                    Assert(race != null && race.State == Stage.Ready, "Retomada pelo controle após reconexão");
                 }
                 if (race.State == Stage.Ready)
                 {
@@ -103,7 +118,7 @@ namespace Trilha
                 var input = new GamepadState
                 {
                     leftStick = new Vector2(steer*.8f+Mathf.Sign(steer)*.125f,0),
-                    rightTrigger = serial ? 1 : .545f
+                    rightTrigger = serial ? 1 : 65f / Ride.MaxRhythm
                 };
                 InputSystem.QueueStateEvent(pad,input);
                 yield return null;
@@ -125,10 +140,12 @@ namespace Trilha
             Assert(race == null && records.Data.results.Count == 1, "Abandono");
             yield return Press(GamepadButton.East);
             Assert(page == Page.Home && !island.activeSelf && trailScenery.activeSelf, "Retorno");
+            Assert(checkedFocus.Contains("Costa do Farol"), "Foco no menu principal");
+            for (int i=0; i<3; i++) yield return Press(GamepadButton.DpadUp);
             yield return Press(GamepadButton.South);
             Assert(playing && ride.Story == null, "Trilha");
             File.WriteAllText(Path.Combine(folder, serial ? "farol-usb.txt" : "farol-sim.txt"),
-                $"PASS: {result.meters} m, {result.racePlace}º lugar, {result.seconds:0.00} s, vácuo {vacuo}, pausa, desbloqueio, abandono e retorno à trilha.");
+                $"PASS: Expert direto, Fácil em {result.racePlace}º lugar, {result.seconds:0.00} s, vácuo {vacuo}, pausa, avanço ao Médio, abandono e retorno à trilha.");
             Application.Quit();
         }
     }

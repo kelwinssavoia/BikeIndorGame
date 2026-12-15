@@ -52,7 +52,8 @@ namespace Trilha
             Directory.CreateDirectory(folder);
             P.muted=false;
             OpenMusicMenu();
-            yield return PrepareMusic(true);
+            BeginNeon(NeonPlay.Notes);
+            yield return null;
             var tap=FindAnyObjectByType<AudioListener>().gameObject.AddComponent<BlueAudioProbe>();
             int rate=AudioSettings.outputSampleRate;
             HoldNeon("Conferência de áudio");
@@ -62,7 +63,7 @@ namespace Trilha
                 bool loop=stars==1 && sec==0;
                 if(loop)
                 {
-                    neonMusic.StartNotes(notes.End-.35,notes,false);
+                    neonMusic.StartLoop(notes.End-.35,notes,false);
                     while(neonMusic.Position<notes.End) yield return null;
                 }
                 while(notes.Stars<stars)
@@ -72,11 +73,11 @@ namespace Trilha
                 }
                 if(loop)
                 {
-                    neonMusic.ScheduleNoteLap(neonMusic.Position,notes);
+                    neonMusic.ScheduleLap(neonMusic.Position,notes);
                     while(neonMusic.Position<notes.LapStart-.12) yield return null;
                 }
                 tap.Arm(rate*4);
-                if(!loop) neonMusic.StartNotes(notes.LapStart+sec,notes,false);
+                if(!loop) neonMusic.StartLoop(notes.LapStart+sec,notes,false);
                 double origin=AudioSettings.dspTime-neonMusic.TimeOfInput(Time.realtimeSinceStartupAsDouble);
                 double deadline=Time.realtimeSinceStartupAsDouble+7;
                 while(!tap.Full && Time.realtimeSinceStartupAsDouble<deadline) yield return null;

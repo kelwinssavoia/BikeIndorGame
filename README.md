@@ -4,15 +4,31 @@ Jogo pessoal para tornar o exercício na bicicleta ergométrica mais envolvente.
 
 ## Baixar e instalar no Mac
 
-**[Baixar Bike Indoor 0.4.0 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
+**[Baixar Bike Indoor 0.5.0 para macOS (Apple Silicon, DMG)](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/BikeIndoor-macOS-arm64.dmg)**
 
-[Notas da versão 0.4.0](https://github.com/kelwinssavoia/BikeIndorGame/releases/tag/v0.4.0) · [Verificar o download com SHA-256](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/SHA256SUMS.txt)
+[Notas da versão 0.5.0](https://github.com/kelwinssavoia/BikeIndorGame/releases/tag/v0.5.0) · [Verificar o download com SHA-256](https://github.com/kelwinssavoia/BikeIndorGame/releases/latest/download/SHA256SUMS.txt)
 
 Requer macOS 12 ou posterior em um Mac com chip da série M. Abra o DMG, arraste **BikeIndoor** para **Applications** e abra o jogo pela pasta **Aplicativos**. A versão usa assinatura local e o macOS pode solicitar confirmação ao abrir.
 
+## História · BREU
+
+No menu principal, abra **História / BREU**.
+
+Atravesse a Serra do Sal de bicicleta antes que a tempestade alcance a estrada. Escolha o trajeto no mapa, confira a previsão e leia o objetivo de cada saída. A história tem dez travessias. As conversas pelo rádio aparecem em legendas. O diário só mostra registros alcançados.
+
+- **Na bike**, selecione **Pedalada / USB** no título de BREU. Ajuste o ritmo confortável e os pulsos por ciclo em **Configurar trilha** no menu principal. Cada perfil guarda o progresso da bike separado da simulação.
+- **Sem sensor**, use scroll, Page Up e Page Down ou o gatilho RT se ele estiver livre. A contagem da tempestade começa ao pedalar depois da preparação.
+- **Na estrada**, segure ← ou → para desviar, solte para centralizar, pule com Espaço ou A e abaixe com ↓ ou B. Use Shift ou LT para frear. F ou Y alterna o farol. Esc ou Menu pausa e salva.
+- **Na tela**, o ritmo junto ao relógio é a média estimada para chegar a tempo. A faixa da reserva é opcional. Acumule 12 segundos nela, com o freio solto, para reduzir a penalidade do próximo impacto. As balizas verdes dão tempo extra e as douradas guardam gravações opcionais.
+- **Para descansar**, pause e escolha **Salvar e voltar ao título**. A posição também é salva a cada 15 segundos de travessia. Se a tempestade chegar, o diário permanece intacto e a saída pode ser refeita. **Ajustes e comandos** permite ampliar o prazo em 30% nas próximas partidas e reduzir clarões e trepidação.
+
+Depois da campanha, use **Expedição livre** para escolher os abrigos conectados, percorrer estradas nos dois sentidos e procurar gravações que ficaram para trás.
+
+[Imagem da tempestade](docs/imagens/breu-tempestade.png) · [Imagem do trecho iluminado pelo farol](docs/imagens/breu-farol.png)
+
 ## Ciclistas, roupas e bicicletas
 
-A versão 0.4.0 inclui oito ciclistas, oito bicicletas e um provador 3D. Escolha qualquer uma das 64 combinações e personalize o uniforme e o quadro.
+O jogo inclui oito ciclistas, oito bicicletas e um provador 3D. Escolha qualquer uma das 64 combinações e personalize o uniforme e o quadro.
 
 ![Davi, Caio, Bento, Raul, Isa, Bia, Yumi e Joana no provador do jogo](docs/imagens/elenco-unity.jpg)
 
@@ -26,23 +42,27 @@ Use o mouse ou escolha uma linha com ↑ e ↓ e altere o valor com ← e → no
 
 ## Corrida · Costa do Farol
 
-Abra **Corrida / Costa do Farol** no menu principal para disputar a chegada com cinco adversários.
+Abra **Corrida / Costa do Farol**. Use **← →**, o direcional, o analógico esquerdo ou clique no nível desejado. Os cinco níveis estão disponíveis desde a primeira corrida.
 
 Cada volta tem 616 m. Passe pelo farol, contorne a costa, cruze a ponte e volte pela vila. Vire com o **analógico esquerdo** ou segure **←** ou **→**. Quanto mais inclinar o analógico, mais a bike vira. Use **LT** ou **Shift** para frear antes das curvas. O acostamento reduz a velocidade.
 
 Com o **sensor USB**, a pedalada vem da bike. Na **simulação**, use o **RT** para dosar a pedalada ou ajuste o ritmo com o scroll ou Page Up e Page Down. Se combinar as duas entradas simuladas, vale o maior ritmo. O RT fica disponível quando não está atribuído a outro comando.
 
-| Nível | Voltas | Ritmo do grupo | Objetivo |
+| Nível | Voltas | Ritmo médio dos rivais | Objetivo |
 | --- | ---: | ---: | --- |
-| Estreante | 1 | 52 RPM | Chegar ao pódio |
-| Esporte | 2 | 69 RPM | Chegar em 1º ou 2º |
-| Elite | 3 | 86 RPM | Vencer |
+| Fácil | 1 | 60 RPM | Chegar ao pódio |
+| Médio | 2 | 78 RPM | Chegar em 1º ou 2º |
+| Difícil | 3 | 94 RPM | Vencer |
+| Elite | 4 | 106 RPM | Vencer |
+| Expert | 5 | 120 RPM | Vencer |
+
+O painel mostra a cadência em RPM. Com uma batida por volta do pedal, 120 BPM correspondem a 120 RPM. Cada rival varia o ritmo e acelera nos últimos 64 m. Nos níveis mais altos, os rivais fazem curvas mais fechadas e perdem menos velocidade. Acima de 110 RPM, cada giro extra rende um ganho menor de velocidade para todos. No **Expert**, procure a parte interna das curvas e aproveite o vácuo desde a largada.
 
 O ponto turquesa no minimapa é a sua bike. Os amarelos são os rivais. As etiquetas mostram quem está à frente. Os avisos nas laterais indicam a aproximação pelos lados ou por trás. Para ganhar até 8% de velocidade no vácuo, alinhe a bike entre 2 e 8 m atrás de um rival. Saia de lado antes de encostar para ultrapassar.
 
-Conclua o objetivo para liberar o nível seguinte. O histórico e o ranking registram as chegadas por tempo, com progresso independente por perfil e por tipo de pedalada. **Menu** ou **Esc** pausa o pelotão inteiro. Abandonar uma prova não altera os recordes.
+Ao cumprir o objetivo, o jogo sugere o próximo nível. Cada perfil tem progresso e recordes separados por tipo de pedalada. Os tempos das regras anteriores continuam no histórico, em rankings próprios. **Menu** ou **Esc** pausa o pelotão inteiro. Abandonar uma prova não altera os recordes.
 
-[Pelotão na pista](docs/imagens/costa-do-farol.png) · [Ponte da enseada](docs/imagens/costa-ponte.png) · [Testes](docs/verificacao-mvp.md#costa-do-farol)
+[Seleção de nível](docs/imagens/costa-niveis.png) · [Pelotão na pista](docs/imagens/costa-do-farol.png) · [Ponte da enseada](docs/imagens/costa-ponte.png) · [Testes](docs/verificacao-mvp.md#costa-do-farol)
 
 ## Aventura · Rota Bruta
 
@@ -57,7 +77,7 @@ Abra **Aventura / Rota Bruta**. A campanha começa com o sensor USB e usa a cali
 
 ## Jogar no Mac
 
-No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Iniciar trilha** para o percurso na floresta. No menu da música por notas, o botão **Perfil** permite trocar de ciclista antes da largada. O perfil inicial já usa o mouse. Durante a preparação de três segundos, gire a roda para cima para começar a pedalar. O ajuste permanece quando você solta a roda. Gire para baixo para desacelerar. O freio reduz a velocidade virtual mesmo quando você mantém o ritmo.
+No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Iniciar trilha** para o percurso na floresta. No menu do Circuito Neon, o botão **Perfil** permite trocar de ciclista antes da largada. O perfil inicial já usa o mouse. Na trilha, gire a roda para cima durante os três segundos de preparação para começar a pedalar. O ajuste permanece quando você solta a roda. Gire para baixo para desacelerar. O freio reduz a velocidade virtual mesmo quando você mantém o ritmo.
 
 | Ação | Mouse ou teclado | Controle tipo Xbox |
 | --- | --- | --- |
@@ -71,7 +91,11 @@ No menu inicial, selecione **Circuito Neon** para pedalar com a música ou **Ini
 | Pausar | Esc | Menu |
 | Solicitar recuperação | R | View |
 
-Em **Configurar trilha**, escolha o percurso, a dificuldade, o ritmo confortável e a sensibilidade do scroll. **Editar comandos** permite remapear as ações do teclado e do controle. Para navegar sem mouse, use as setas para cima e para baixo e Enter, ou o direcional e A. O menu **Perfis locais** permite criar outros ciclistas no mesmo Mac.
+Em **Configurar trilha**, escolha o percurso, a dificuldade, o ritmo confortável e a sensibilidade do scroll. **Editar comandos** permite remapear as ações do teclado e do controle. O menu **Perfis locais** permite criar outros ciclistas no mesmo Mac.
+
+Use o direcional, o analógico esquerdo ou as setas do teclado para navegar. **↑ ↓** mudam de linha. **← →** percorrem botões lado a lado ou ajustam o valor em **Configurar trilha**. **A / Enter** confirma e **B / Esc** volta. O botão em verde-claro indica o foco.
+
+No **Circuito Neon**, pressione **↑** logo ao entrar para selecionar **Jogar por notas**. A partir daí, **←** seleciona **Ritmo médio**. Para ajustar a sincronia, escolha **Adiantar** ou **Atrasar** e confirme uma vez para cada 10 ms.
 
 Com a bicicleta embalada e o freio solto, 30, 60, 90 e 120 ciclos/min correspondem a 11,6, 23,2, 34,8 e 46,4 km/h. O ritmo confortável define a meta de esforço.
 
@@ -95,61 +119,37 @@ A cada doze trechos, há três setores de buracos e duas passarelas baixas, alé
 
 ![Capturas de mata, chuva, pôr do sol e noite com o farol ligado](docs/imagens/trilha-ambientes.jpg)
 
-## Estúdio de marcação
-
-Abra **Circuito Neon → Estúdio de marcação**. *Blue* abre com o mapa do jogo. As outras músicas do catálogo começam com uma linha do tempo vazia. Para editar um arquivo próprio, adicione-o à biblioteca e configure o BPM e a primeira batida.
-
-- **Espaço** reproduz ou pausa. Clique na onda de cima para ir a qualquer ponto da música. Use a onda ampliada, as setas de **10 ms** e **Shift + seta** de **100 ms** para acertar a posição.
-- Pressione **F** ou clique em **Marcar batida** no instante do som. O perfil USB também aceita pulsos do pedal. Arraste uma batida para corrigir seu instante. A camada **Base** vale desde a primeira volta. As camadas de uma a seis estrelas adicionam acentos nas repetições seguintes.
-- Marque o início da **pedalada livre** com **I** e o fim com **O**. As batidas dentro do intervalo saem do mapa. Arraste suas bordas para ajustar a duração. **Desfazer** recupera as batidas removidas.
-- Use **Cliques ligados** para ouvir a camada atual e as anteriores. O estúdio oferece reprodução a 50%, 75% e 100%. **Salvar rascunho** guarda a edição. **Testar rascunho** abre uma partida de ensaio.
-- Quando aprovar o resultado, selecione **Oficializar no jogo** e confirme. O mapa passa a valer em **Jogar por notas** neste computador, com ranking próprio por versão. **Abrir pasta** mostra os arquivos JSON de rascunhos e oficiais para compartilhar a marcação ou incorporá-la a uma distribuição.
-
-[Ver o estúdio](docs/imagens/estudio-marcacao.jpg)
-
 ## Trilha da serra
 
 As três faixas seguem o percurso de terra, com marcas de cal nos limites e um ramal ferroviário na encosta. A estação e a locomotiva ficam ao lado da pista. A bicicleta de trilha tem suspensão dianteira, transmissão, freios a disco e rodas raiadas. Os oito ciclistas acompanham a pedalada, o salto, a esquiva e as quedas. [Ver a largada na serra](docs/imagens/trilha-serra-ferrovia.jpg)
 
 ## Circuito Neon
 
-Em **Circuito Neon → Jogar por notas**, faça uma volta do pedal quando a nota chegar à marca turquesa. Para simular, pressione e solte **Espaço** ou o **botão esquerdo do mouse**. *Blue (Da Ba Dee)* começa a 125 BPM. As duplas pedem duas voltas próximas. Nas duas faixas douradas de pedalada livre, cada volta vale 25 pontos vezes o multiplicador. Você pode descansar nesses trechos.
+Abra o [menu do Circuito Neon](docs/imagens/menu-neon.png). Escolha **Jogar por notas** ou **Ritmo médio**. Os dois modos usam a mesma gravação de *Blue (Da Ba Dee)* e têm rankings separados. Para parar, pressione **Esc** e escolha **Encerrar e salvar**.
 
-Cada repetição concluída rende uma estrela, até três douradas e três azuis. Há seis segundos de descanso e uma contagem de quatro batidas antes de recomeçar. Cada estrela acrescenta 1 ao multiplicador, 5 BPM à música e novos acentos à pedalada. A primeira repetição tem 137 notas obrigatórias. Na sétima, o mapa chega a 166 notas, 155 BPM e 7×. Daí em diante, a música se repete no teto enquanto você acumula pontos.
+Nos dois modos, *Blue* começa a 125 BPM e 1×. Cada repetição concluída aumenta o multiplicador em 1 e o andamento em 5 BPM, até 7× e 155 BPM. Entre as repetições há seis segundos de descanso e quatro batidas de preparação. A pontuação fica congelada nesse intervalo.
 
-Um acerto preciso vale 100 pontos e um acerto na borda vale 60, antes do multiplicador. Um toque fora da nota quebra o combo. Deixar uma nota passar soma um erro. O quinto erro acumulado encerra a tentativa e salva o placar no ranking. O descanso preserva os pontos, as estrelas e os erros.
+### Jogar por notas
 
-As notas do piloto usam os instantes dos acentos medidos na gravação. Se a marca chegar antes do som nos seus fones ou na TV, use **Atrasar 10 ms** no menu do piloto. Se chegar depois, use **Adiantar 10 ms**. O perfil guarda o ajuste para a próxima partida.
+Complete uma volta do pedal quando a nota alcançar a marca turquesa. Na simulação, pressione e solte **Espaço** ou o **botão esquerdo do mouse**. Nos versos, pedale em geral a cada duas batidas. As notas ligadas em turquesa indicam sequências rápidas, uma volta por batida. Nas faixas douradas você pode pedalar livremente ou descansar.
 
-**Biblioteca e modos de cadência** abre as outras opções do Circuito Neon.
+Um acerto preciso vale 100 pontos, um acerto na borda vale 60 e uma volta livre vale 25, antes do multiplicador. Deixar notas passar ou tocar fora de hora mantém os pontos, o multiplicador e a partida. A primeira volta de *Blue* tem 147 notas. Cada repetição acrescenta quatro até o limite de 171.
 
-- **Música única** repete a faixa escolhida. A meta começa em 55 RPM e sobe continuamente 1 RPM a cada quatro segundos até chegar a 80 RPM.
-- **Músicas em sequência** usa a mesma subida. Ao chegar a 80 RPM, a meta volta gradualmente a 55 RPM e o ciclo recomeça. A troca de faixa preserva a progressão. As 24 músicas do ZIP tocam em ordem, de *Blue (Da Ba Dee)* a *Hello*, seguidas das importações locais configuradas.
+Se a marca chegar antes do som nos fones ou na TV, use **Atrasar 10 ms**. Se chegar depois, use **Adiantar 10 ms**. O perfil guarda o ajuste.
 
-### Adicionar músicas no Mac
+### Ritmo médio
 
-1. Em **Circuito Neon**, clique em **Abrir pasta de músicas**. Copie arquivos locais MP3, OGG Vorbis ou WAV para essa pasta.
-2. Volte ao jogo, clique em **Atualizar lista** e use **Faixa** (ou **Biblioteca**, no modo sequência) até aparecer a música desejada.
-3. Informe o **BPM original** e o instante da **1ª batida** em segundos. Se preferir medir ouvindo, clique em **Ouvir e marcar** e depois em **Marcar batida** a cada pulso, pelo menos quatro vezes. A primeira marca define onde a reprodução começa. Marque mais batidas para refinar a estimativa.
-4. Clique em **Salvar tempo**. A faixa fica disponível para jogar sozinha e entra na sequência. Ajustes e arquivos ficam no Mac e continuam disponíveis após fechar ou atualizar o jogo.
+Pedale com o sensor calibrado em pulsos por ciclo ou simule com o scroll, **Page Up** e **Page Down**. A linha branca mostra a média de RPM dos últimos quatro segundos. Mantenha-a na faixa turquesa. Em *Blue*, a meta começa em 50–60 RPM, sobe até 75–85 RPM nos refrões e recua nos trechos leves. O painel mostra qual será a meta em quatro segundos.
 
-A importação usa faixas de andamento constante (60–300 BPM originais). A reprodução começa no ponto indicado e usa compassos completos de quatro batidas. Cada faixa precisa conter pelo menos um desses compassos. O ranking considera a seleção musical, a calibração das faixas e o tipo de entrada; os recordes antigos de *Boulevard* continuam na categoria original.
+Dentro da faixa, incluindo os dois limites, você ganha 100 pontos por segundo vezes o multiplicador. Fora dela, perde 20 pontos por segundo até o mínimo de zero. A partida continua e o multiplicador permanece. O cálculo usa a pedalada desde o começo da repetição até completar a primeira janela de quatro segundos. A música continua no andamento da repetição mesmo se você parar de pedalar.
 
-### Como pedalar nos modos de cadência
+### Orla
 
-Comece a pedalar durante as quatro batidas de preparação. Sua cadência controla a gravação, os blocos de ritmo e a velocidade da bicicleta. A 60 RPM você ouve 120 BPM. Se reduzir para 50 RPM a música desacelera para 100 BPM. Se parar, a faixa espera e retoma do mesmo ponto quando você volta a pedalar. A mudança de velocidade também altera o tom da gravação. O áudio chega a até três vezes o BPM original da faixa. Use o sensor USB calibrado em pulsos por volta ou simule a pedalada com o scroll, Page Up e Page Down.
+Os modos por notas e ritmo médio percorrem uma orla Art Déco, com cinema de esquina, hotel de varandas e roda panorâmica no píer. O ciclista divide a avenida com um cupê, um hatch, um sedã, uma picape e um crossover. [Modelos e créditos da orla](docs/meshy-production.md#orla-do-modo-por-notas)
 
-O painel mostra a meta e sua cadência. Cada segundo na cadência exata vale 100 pontos. A 5 RPM acima ou abaixo, vale 50. A partir de 10 RPM de diferença, a pontuação para. Cada dez segundos seguidos a até 2 RPM da meta rendem mais 100 pontos. Oito segundos consecutivos sem pontuar encerram a tentativa. Esc permite pausar, retomar ou encerrar e salvar. O ranking separa as tentativas pela seleção musical, pelo tipo de entrada e pela versão das regras.
+![Partida por notas na orla](docs/imagens/blue-notas.png)
 
-O pacote local inclui os MP3 e a [calibração das 24 faixas](docs/circuito-neon-faixas.csv), com andamento medido, entrada em segundos e fim do último compasso jogável. A plataforma do Spotify proíbe o uso em jogos e a sincronização de gravações com mídia visual. [Política do Spotify, seção III](https://developer.spotify.com/business/documentation/policy)
-
-O modo por notas percorre uma orla Art Déco, com cinema de esquina, hotel de varandas e roda panorâmica no píer. O ciclista divide a avenida com um cupê, um hatch, um sedã, uma picape e um crossover. As notas simples aparecem em coral, e as duplas são ligadas em turquesa. [Modelos e créditos da orla](docs/meshy-production.md#orla-do-modo-por-notas)
-
-![Partida por notas na orla](docs/imagens/orla-notas.jpg)
-
-Nos modos de cadência, o cenário combina peças de rua, edifícios, postes e veículos de Kay Lousberg com palmeiras do Kenney Nature Kit e hotéis, letreiros e uma roda panorâmica montados para o circuito. O ciclista aproveita os modelos e as animações já usados na trilha. [KayKit City Builder Bits, CC0](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0/tree/63976910ca04d16f0fc531b9c614244be8128713)
-
-![Partida do Circuito Neon no Mac](docs/imagens/circuito-neon.jpg)
+[Ver a faixa de ritmo médio](docs/imagens/ritmo-medio.png)
 
 ## Decisões principais
 

@@ -44,7 +44,13 @@ Formato: `BIKE1,tempo_ms,passagens,intervalo_us,movendo`.
 
 O tempo inicial usa milissegundos. **O intervalo usa microssegundos:** 1000000 us = 1000 ms = 1 segundo = 60 RPM nesta instalacao. O ultimo campo indica movimento, 0 ou 1. O contador avanca uma vez por passagem aceita, mesmo quando ainda nao existe intervalo para calcular o ritmo.
 
-O ESP32 envia uma mensagem a cada 100 ms, mesmo parado. Nao acrescentar textos como CONTATO, PASSAGEM ou RPM a esse fluxo: a conversao e a suavizacao ja sao feitas pelo Unity. O filtro ignora bordas separadas por menos de 25 ms, mantendo a captura por interrupcao para nao depender do tempo que o ima fica proximo.
+O ESP32 envia uma mensagem a cada 100 ms, mesmo parado. Preserve o formato BIKE1 para o Unity interpretar a leitura.
+
+## Leituras duplas
+
+O jogo atualizado ja filtra pulsos extras com o firmware BIKE1 anterior. Com **1 pulso por ciclo**, uma volta precisa durar pelo menos **300 ms** para respeitar o teto de 200 RPM. O jogo ajusta esse tempo conforme a calibracao do perfil. Uma volta de 1 segundo dividida em 80 e 920 ms continua valendo 60 RPM.
+
+Para filtrar tambem na placa, carregue o sketch atualizado. O ESP32 ignora novos contatos durante um terco do ultimo intervalo valido, com minimo de 37,5 ms e maximo de 300 ms. Esse filtro preserva a referencia da volta seguinte e funciona sem mudar o circuito.
 
 ## Parada e retomada
 
@@ -54,7 +60,7 @@ Ao retomar, a primeira passagem nao usa o tempo de descanso como periodo. A segu
 
 ## Teste fisico no jogo
 
-1. Pedale devagar e confira se o ritmo sobe sem picos.
+1. Pedale em ritmo constante por dez voltas e confira se o indicador permanece estavel, sem picos de RPM.
 2. Acelere e confira a resposta do indicador e do personagem.
 3. Pare e aguarde o prazo de deteccao; o indicador deve voltar a zero.
 4. Retome: a leitura deve reaparecer apos duas passagens, sem incluir o tempo parado.

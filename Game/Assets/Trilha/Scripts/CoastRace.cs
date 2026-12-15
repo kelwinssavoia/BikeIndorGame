@@ -24,12 +24,24 @@ namespace Trilha
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CoastRace
     {
-        public const int Version = 1, LevelCount = 3;
-        public static readonly string[] Titles = { "Estreante", "Esporte", "Elite" };
-        public static int Goal(int level) => 3 - level;
-        public static int Pace(int level) => 52 + level * 17;
+        public const int Version = 2;
+        static readonly string[] originalTitles = { "Estreante", "Esporte", "Elite" };
+        static readonly (string title, int rpm, int goal, float cornerGrip)[] levels =
+        {
+            ("Fácil",    60, 3, 5.1f),
+            ("Médio",    78, 2, 6.1f),
+            ("Difícil",  94, 1, 7.2f),
+            ("Elite",   106, 1, 8.4f),
+            ("Expert",  120, 1, 9.6f)
+        };
+        public static int LevelCount => levels.Length;
+        public static string Title(int level, int version = Version) =>
+            version == 1 ? originalTitles[level] : levels[level].title;
+        public static int Goal(int level) => levels[level].goal;
+        public static int Pace(int level) => levels[level].rpm;
 
         public readonly CoastCircuit Track;
         public readonly int Level, Laps, Total;
@@ -143,11 +155,21 @@ namespace Trilha
             return false;
         }
 
+        // Air resistance limits the gain from very high cadence for every rider.
+        // Keep the measured RPM intact for the HUD and the pedalling animation.
+        static float RaceSpeed(float rpm)
+        {
+            const float dragStart = 110, maxGain = 20;
+            if (rpm <= dragStart) return Ride.SpeedFor(rpm);
+            float excess = Mathf.Min(rpm, Ride.MaxRhythm) - dragStart;
+            return Ride.SpeedFor(dragStart + maxGain * excess / (maxGain + excess));
+        }
+
         void Drive(RaceBike bike, float dt, float turn, float steer, float brake)
         {
             brake = Mathf.Clamp01(brake);
             bike.Braking = brake > .1f;
-            float target = Ride.SpeedFor(bike.Rpm) * (1 - brake);
+            float target = RaceSpeed(bike.Rpm) * (1 - brake);
             if (bike.Drafting) target *= 1.08f;
             if (bike.OnShoulder) target = Mathf.Min(2.9f, target * .46f);
             float rate = target > bike.Speed ? 3.8f : 3 + 9 * brake + (bike.OnShoulder ? 5 : 0);
@@ -171,17 +193,20 @@ namespace Trilha
         {
             int id = bike.Number;
             float s = bike.Distance;
+            float corner = Track.Bend(s + 6);
+            float skill = Level / (LevelCount - 1f);
             float line = 1.95f * Mathf.Sin(.035f * s + id * 2.3f) + .85f * Mathf.Cos(.084f * s + id);
-            line += Mathf.Clamp(Track.Bend(s + 6) * 48, -1.65f, 1.65f);
+            line = line * (1 - .5f * skill) + Mathf.Clamp(corner * (48 + 30 * skill), -2.7f, 2.7f);
             float pace = Pace(Level) + (id - 3) * 2.15f + 4 * Mathf.Sin(Clock * .33f + id * 1.7f);
             if (Total - s < 64) pace += 5 + id;
-            else if (id >= 4) pace += (id == 5 ? 7 : 4) * Mathf.InverseLerp(5, 17, Player.Distance - s);
-            float speed = Ride.SpeedFor(pace);
+            float speedLimit = Mathf.Sqrt(levels[Level].cornerGrip / Mathf.Max(.01f, Mathf.Abs(corner)));
             foreach (var other in Field)
             {
                 if (other == bike || other.Finish > 0) continue;
                 float gap = Track.Gap(s, other.Distance);
-                if (gap < -1.9f || gap > 8) continue;
+                // Allow time to steer around a much slower or stationary bike.
+                float approach = Mathf.Max(8, 5 + bike.Speed - other.Speed);
+                if (gap < -1.9f || gap > approach) continue;
                 float dx = bike.Side - other.Side;
                 if (Mathf.Abs(dx) > 2) continue;
                 // Commit to the open side of the wheel ahead and ease off if boxed in.
@@ -189,14 +214,17 @@ namespace Trilha
                 if (Mathf.Abs(other.Side + sign * 1.55f) > 4.6f) sign = -sign;
                 float safe = other.Side + sign * 1.6f;
                 if ((line - safe) * sign < 0)
-                    line = Mathf.Lerp(line, safe, Mathf.InverseLerp(8, 3.4f, gap));
+                    line = Mathf.Lerp(line, safe, Mathf.InverseLerp(approach, 3.4f, gap));
                 if (gap > 0 && gap < 3.1f && Mathf.Abs(dx) < 1.03f)
-                    speed = Mathf.Min(speed, other.Speed + Mathf.Max(0, gap - 2.3f));
+                {
+                    speedLimit = Mathf.Min(speedLimit, other.Speed + Mathf.Max(0, gap - 2.3f));
+                    // At a standstill steering alone cannot move the bike sideways.
+                    if (bike.Speed < 1) bike.Side = Mathf.MoveTowards(bike.Side, safe, dt);
+                }
             }
             float correction = Mathf.Clamp(line, -4.28f, 4.28f) - bike.Side;
             float steering = (correction * .22f - bike.Yaw * .62f + turn * bike.Speed * .22f) / .54f;
-            float corner = Mathf.Abs(Track.Bend(s + 6));
-            bike.Rpm = Mathf.Min(speed, Mathf.Sqrt(5.1f / Mathf.Max(.01f, corner))) / Ride.SpeedFor(1);
+            bike.Rpm = Mathf.Min(pace, speedLimit / Ride.SpeedFor(1));
             Drive(bike, dt, turn, steering, 0);
         }
 

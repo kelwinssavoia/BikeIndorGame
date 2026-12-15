@@ -20,23 +20,44 @@ namespace Trilha
 
     public sealed class PulseStream
     {
+        const uint FastestCycleUs = (uint)(60000000 / Ride.MaxRhythm);
+        const int MaxBatch = 16;
         readonly StringBuilder line = new StringBuilder(80);
         bool discard, baseline;
         uint clock, counter;
+        uint periodUs, skippedUs;
+        int pulsesPerCycle = 1;
         double deviceOrigin;
         public event Action<double> PedalPulse;
         public float LastSeen { get; private set; } = -100;
         public float PerMinute { get; private set; }
         public int Generation { get; private set; }
         public uint Count => counter;
-        public double PulseInterval { get; private set; }
+        public double PulseInterval => periodUs / 1000000.0;
+        public int PulsesPerCycle
+        {
+            get => pulsesPerCycle;
+            set
+            {
+                int calibration = Mathf.Clamp(value, 1, 8);
+                if (calibration == pulsesPerCycle) return;
+                pulsesPerCycle = calibration;
+                ClearCadence();
+            }
+        }
+
+        void ClearCadence()
+        {
+            periodUs = skippedUs = 0;
+            PerMinute = 0;
+        }
 
         public void Reset()
         {
             baseline = discard = false;
             line.Clear();
             LastSeen = -100;
-            PerMinute = 0;
+            ClearCadence();
             Generation++;
         }
 
@@ -75,35 +96,68 @@ namespace Trilha
                 Generation++;
             }
 
-            // BIKE1 samples the counter every 100 ms. Reconstruct each new contact,
-            // including the very first turn (its period is still zero).
-            double reportedAt=ms*.001;
-            if(!baseline) deviceOrigin=now-reportedAt;
+            bool moving = p[4] == "1";
+            if (!baseline || !moving) ClearCadence();
+            double reportedAt = ms * .001;
+            if (!baseline) deviceOrigin = now - reportedAt;
             else
             {
-                deviceOrigin=Math.Min(deviceOrigin,now-reportedAt);
-                uint added=n-counter;
-                if(PedalPulse!=null && added>0 && added<=16)
+                deviceOrigin = Math.Min(deviceOrigin, now - reportedAt);
+                if (n != counter)
                 {
-                    double last=deviceOrigin+reportedAt-Math.Min(.05,(ms-clock)*.0005);
-                    double spacing=interval*.000001;
-                    for(int i=(int)added-1;i>=0;i--)
-                        PedalPulse(last-i*spacing);
+                    // BIKE1 samples every 100 ms. The first passage after a stop
+                    // is a real contact, but has no period yet.
+                    double last = deviceOrigin + reportedAt - Math.Min(.05, (ms - clock) * .0005);
+                    if (moving) Measure(n - counter, interval, last);
+                    else if (n - counter <= MaxBatch) PedalPulse?.Invoke(last);
                 }
             }
 
-            if (!baseline || p[4] == "0")
-                PerMinute = 0;
-            else if (n != counter)
-                {
-                PulseInterval = interval / 1000000.0;
-                float sample = interval >= 25000 && interval <= 8000000 ? 60000000f / interval : 0;
-                PerMinute = sample == 0 || PerMinute == 0 ? sample : Mathf.Lerp(PerMinute, sample, .65f);
-            }
+            // Even rejected contacts advance the device counter and heartbeat.
             baseline = true;
             clock = ms;
             counter = n;
             LastSeen = now;
+        }
+
+        void Measure(uint added, uint interval, double last)
+        {
+            if (interval == 0 || interval > 8000000) return;
+            uint minimumUs = FastestCycleUs / (uint)pulsesPerCycle;
+            if (added > 1 && interval < minimumUs)
+            {
+                // BIKE1 only reports the last interval. A turn and its echo in
+                // one packet give us one contact but no usable speed sample.
+                skippedUs = interval;
+                if (added <= MaxBatch) PedalPulse?.Invoke(last - interval * .0000005);
+                return;
+            }
+            if (added == 1)
+            {
+                // If the rate more than doubles, wait for a second plausible
+                // fast interval before counting both contacts as a sprint.
+                if (skippedUs >= minimumUs && interval >= minimumUs && interval * 2 < periodUs)
+                    added = 2;
+                else
+                {
+                    // Older boards time the next contact from the echo. Add the
+                    // rejected time back so a split turn measures a full turn.
+                    interval += skippedUs;
+                    if (interval < minimumUs || interval * 2 < periodUs)
+                    {
+                        skippedUs = interval;
+                        return;
+                    }
+                }
+            }
+
+            skippedUs = 0;
+            periodUs = interval;
+            float sample = 60000000f / periodUs;
+            PerMinute = PerMinute == 0 ? sample : Mathf.Lerp(PerMinute, sample, .65f);
+            if (PedalPulse != null && added <= MaxBatch)
+                for (int i = (int)added - 1; i >= 0; i--)
+                    PedalPulse(last - i * PulseInterval);
         }
     }
 

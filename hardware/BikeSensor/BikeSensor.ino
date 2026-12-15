@@ -4,7 +4,8 @@
 #include <Arduino.h>
 
 constexpr uint8_t SENSOR_PIN = 27;
-constexpr uint32_t PULSE_GUARD_US = 25000;
+constexpr uint32_t FASTEST_CYCLE_US = 60000000 / 200; // 200 RPM no jogo
+constexpr uint32_t MIN_PULSE_GUARD_US = FASTEST_CYCLE_US / 8;
 constexpr uint32_t REPORT_INTERVAL_MS = 100;
 constexpr uint32_t MIN_STOP_TIMEOUT_US = 1500000;
 constexpr uint32_t MAX_STOP_TIMEOUT_US = 8000000;
@@ -16,6 +17,15 @@ volatile uint32_t pulsePeriodUs = 0;
 volatile bool hasPulse = false;
 volatile bool awaitingResume = false;
 uint32_t lastReportMs = 0;
+
+// A placa nao conhece a calibracao do perfil (1 a 8 pulsos por ciclo).
+// Com ritmo conhecido, rejeitar repiques no primeiro terco do periodo,
+// sem bloquear uma volta de 300 ms mesmo apos uma pedalada muito lenta.
+uint32_t IRAM_ATTR pulseGuardUs(uint32_t period) {
+  const uint32_t guard = period / 3;
+  if (guard < MIN_PULSE_GUARD_US) return MIN_PULSE_GUARD_US;
+  return guard > FASTEST_CYCLE_US ? FASTEST_CYCLE_US : guard;
+}
 
 // Duas voltas sem novo contato indicam parada; limites mantem a resposta util
 // nos ritmos testados. Sem intervalo anterior, aguardar uma segunda volta.
@@ -32,7 +42,7 @@ void IRAM_ATTR onPassage() {
   portENTER_CRITICAL_ISR(&pulseLock);
   const uint32_t elapsed = now - lastPulseUs;
 
-  if (!hasPulse || awaitingResume || elapsed >= PULSE_GUARD_US) {
+  if (!hasPulse || awaitingResume || elapsed >= pulseGuardUs(pulsePeriodUs)) {
     // A primeira passagem apos uma parada e uma referencia, nao uma volta
     // de dezenas de segundos. A seguinte volta volta a fornecer o ritmo.
     pulsePeriodUs = hasPulse && !awaitingResume && elapsed < stopTimeoutUs(pulsePeriodUs)
@@ -69,7 +79,7 @@ void loop() {
   const bool waiting = awaitingResume;
   portEXIT_CRITICAL(&pulseLock);
 
-  const bool moving = !waiting && period >= PULSE_GUARD_US &&
+  const bool moving = !waiting && period >= MIN_PULSE_GUARD_US &&
     period < MAX_STOP_TIMEOUT_US && age < stopTimeoutUs(period);
 
   // Contrato ja lido pelo jogo: tempo em ms, intervalo em MICROSEGUNDOS.

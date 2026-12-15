@@ -21,18 +21,67 @@ public static class CoastChecks
         return r;
     }
 
-    static float Aim(CoastRace r)
+    static float Aim(CoastRace r, bool inside = false)
     {
         var p = r.Player;
-        float side = 1.25f * Mathf.Sin(p.Distance * .07f);
+        float side = inside ? Mathf.Clamp(r.Track.Bend(p.Distance + 6) * 125, -3.8f, 3.8f) :
+            1.25f * Mathf.Sin(p.Distance * .07f);
         foreach (var other in r.Field)
         {
             if (p == other || other.Finish > 0) continue;
             float gap = r.Track.Gap(p.Distance, other.Distance);
             if (gap >= -2 && gap < 9 && Mathf.Abs(other.Side - p.Side) < 1.8f)
-                side = other.Side + (other.Side > p.Side ? -2 : 2);
+            {
+                float clearance = inside ? 1.6f : 2;
+                side = other.Side + (other.Side > p.Side ? -clearance : clearance);
+                if (inside) side = Mathf.Clamp(side, -4.4f, 4.4f);
+            }
         }
         return (.22f * r.Track.Bend(p.Distance + 1) * p.Speed + (side - p.Side) * .24f - p.Yaw * .6f) / .54f;
+    }
+
+    static void CheckPace(CoastCircuit track, StringBuilder log)
+    {
+        double previous = 0;
+        float previousLap = float.MaxValue;
+        for (int level = 0; level < CoastRace.LevelCount; level++)
+        {
+            var race = Start(track, level);
+            double sum = 0;
+            int samples = 0;
+            // A stationary player must not prevent rivals from completing any lap.
+            while (race.Clock < 360)
+            {
+                race.Tick(Dt, 0, 0, 0);
+                int active = 0;
+                foreach (var bike in race.Field)
+                {
+                    if (bike == race.Player || bike.Finish > 0) continue;
+                    sum += bike.Rpm;
+                    active++;
+                }
+                if (active == 0) break;
+                samples += active;
+            }
+            Check(race.Field.Skip(1).All(b => b.Finish > 0), "Rival preso atrás da bike parada");
+            double mean = sum / samples;
+            float lap = race.Field.Skip(1).Min(b => b.Finish) / race.Laps;
+            log.AppendLine($"{CoastRace.Title(level)}: pelotão {mean:0.0} RPM, líder {lap:0.00} s/volta");
+            Check(mean > previous && lap < previousLap, "Progressão do ritmo e da velocidade real");
+            Check(Math.Abs(mean - CoastRace.Pace(level)) < 2, "Média distante do menu");
+            previous = mean;
+            previousLap = lap;
+
+            if (race.Laps == 1) continue;
+            var late = Start(track, level);
+            while (late.Clock < 150 && late.Field.All(b => b.Distance < track.Length))
+                late.Tick(Dt, 0, 0, 0);
+            Check(late.Player.Distance == 0 && late.Field.Any(b => b.Distance >= track.Length), "Volta de atraso");
+            while (late.Clock < 450 && late.State != Stage.Finished)
+                late.Tick(Dt, Ride.MaxRhythm, Aim(late, true), 0);
+            log.AppendLine($"Com uma volta de atraso a {Ride.MaxRhythm} RPM: {late.Player.Place}º");
+            Check(late.State == Stage.Finished && !late.Qualified, "Recuperou uma volta inteira");
+        }
     }
 
     public static string Main()
@@ -101,11 +150,13 @@ public static class CoastChecks
             string id = records.Current.id;
             var other = new Profile();
             records.Data.profiles.Add(other);
-            void Save(string owner, bool usb, int level, int place, float time)
+            void Save(string owner, bool usb, int level, int place, float time, int version = CoastRace.Version)
             {
-                records.Data.results.Add(new Result { rules = CoastRace.Version, profile = owner, usb = usb,
+                records.Data.results.Add(new Result { rules = version, profile = owner, usb = usb,
                     difficulty = level, racePlace = place, seconds = time });
             }
+            Save(id, false, 0, 1, 75, 1);
+            Check(CoastRace.Title(2, 1) == "Elite" && CoastRace.Title(2) == "Difícil", "Histórico antigo");
             Save(id, false, 0, 4, 116);
             Check(records.RaceLevel(false) == 0, "Fora do pódio");
             Save(id, false, 0, 3, 108);
@@ -120,9 +171,14 @@ public static class CoastChecks
             Check(top.Count==2 && top[0].profile==other.id && top[1].seconds==98,"Melhores tempos");
             disk.Data.selected = other.id;
             Check(disk.RaceLevel(false)==1 && disk.RaceLevel(true)==0, "Perfil independente");
+            Save(id, true, 3, 1, 188);
+            Check(records.RaceLevel(true) == 4, "Progresso ao escolher Elite diretamente");
+            Save(id, true, 4, 1, 230);
+            Check(records.RaceLevel(true) == 4, "Nível máximo");
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder,true); }
 
+        CheckPace(track, log);
         for (int level = 0; level < CoastRace.LevelCount; level++)
         foreach (int delta in new[] { -14, 0, 13 })
         {
@@ -131,7 +187,7 @@ public static class CoastChecks
             float near = 0, shoulder = 0;
             for (int i = 0; i < 72000 && race.State != Stage.Finished; i++)
             {
-                race.Tick(Dt, rpm, Aim(race), 0);
+                race.Tick(Dt, rpm, Aim(race, delta > 0), 0);
                 if (race.Player.Drafting) near += Dt;
                 if (race.Player.OnShoulder) shoulder += Dt;
                 foreach (var b in race.Field)
@@ -145,6 +201,8 @@ public static class CoastChecks
             int place = race.Player.Place;
             log.AppendLine($"N{level+1}, {rpm} RPM, {place}º, {race.Clock:0.00} s, vácuo {near:0.0} s, acostamento {shoulder:0.0} s");
             if (delta != 0) Check(race.Qualified == (delta > 0), log.ToString());
+            if (level == CoastRace.LevelCount - 1 && delta == 0)
+                Check(!race.Qualified, "Expert vencido pelo centro no ritmo médio");
             race.Tick(Dt, 80, 1, 0);
             Check(race.Clock == race.Player.Finish && race.Player.Place == place, "Placar congelado");
         }
